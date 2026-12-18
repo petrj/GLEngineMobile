@@ -1,0 +1,386 @@
+using System;
+using System.Diagnostics;
+using Silk.NET.Input;
+using Silk.NET.Maths;
+using Silk.NET.OpenGL;
+using Silk.NET.Windowing;
+using ISilkWindow = Silk.NET.Windowing.IWindow;
+using SilkWindow = Silk.NET.Windowing.Window;
+
+namespace MauiSilkOpenGL.OpenGL;
+
+public class WindowStats
+{
+    public double Fps { get; set; }
+    public double FrameTimeMs { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public string State { get; set; } = string.Empty;
+}
+
+public class SilkGlWindow : IDisposable
+{
+    private ISilkWindow? _window;
+    private GL? _gl;
+    private IInputContext? _inputContext;
+    private LabyrinthGlRenderer? _labyrinthRenderer;
+    private SpaceDemoGlRenderer? _spaceRenderer;
+    private GameSceneMode? _activeSceneMode;
+    private Thread? _renderThread;
+    public LabyrinthGame Game { get; } = new();
+    public SpaceDemoModel Space { get; } = new();
+    public GameSceneMode SceneMode { get; private set; } = GameSceneMode.Labyrinth;
+    private readonly object _lock = new();
+    private volatile bool _isClosingRequested = false;
+
+    private int _frameCount;
+    private readonly Stopwatch _fpsStopwatch = new();
+
+    public event Action<WindowStats>? StatsUpdated;
+    public event Action<string>? StateChanged;
+    public event Action<bool>? RunningStateChanged;
+
+    public bool IsRunning
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _renderThread != null && _renderThread.IsAlive && !_isClosingRequested;
+            }
+        }
+    }
+
+    public void Launch()
+    {
+        lock (_lock)
+        {
+            if (_renderThread != null && _renderThread.IsAlive)
+            {
+                return;
+            }
+
+            _isClosingRequested = false;
+            NotifyRunning(true);
+            NotifyState("Launching background thread...");
+
+            // Launch Silk.NET window on a dedicated background thread so MAUI UI is never blocked
+            _renderThread = new Thread(WindowThreadEntryPoint)
+            {
+                Name = "Silk.NET-OpenGL-Thread",
+                IsBackground = true
+            };
+            _renderThread.Start();
+        }
+    }
+
+    public void SetSceneMode(GameSceneMode mode)
+    {
+        lock (_lock)
+            SceneMode = mode;
+    }
+
+    public void Stop()
+    {
+        _isClosingRequested = true;
+        NotifyState("Stopping window...");
+    }
+
+    private void WindowThreadEntryPoint()
+    {
+        try
+        {
+            NotifyState("Creating native Silk.NET GLFW window...");
+
+            var options = WindowOptions.Default;
+            options.Title = SceneMode == GameSceneMode.SpaceDemo ? "SpaceDemo" : "Easy 3D Labyrinth";
+            options.Size = new Vector2D<int>(800, 600);
+            options.Position = new Vector2D<int>(120, 120);
+            options.VSync = true;
+            options.PreferredDepthBufferBits = 24;
+
+            // Automatically configure for Desktop (OpenGL 3.3 Core) vs Mobile (OpenGLES 3.0)
+            bool isMobile = DeviceInfo.Platform == DevicePlatform.Android || DeviceInfo.Platform == DevicePlatform.iOS;
+            if (isMobile)
+            {
+                options.API = new GraphicsAPI(ContextAPI.OpenGLES, ContextProfile.Core, ContextFlags.Default, new APIVersion(3, 0));
+            }
+            else
+            {
+                // Cross-platform modern OpenGL 3.3 Core profile (supported on Windows and macOS)
+                options.API = new GraphicsAPI(ContextAPI.OpenGL, ContextProfile.Core, ContextFlags.ForwardCompatible, new APIVersion(3, 3));
+            }
+
+            _window = SilkWindow.Create(options);
+
+            _window.Load += OnWindowLoad;
+            _window.Render += OnWindowRender;
+            _window.FramebufferResize += OnWindowResize;
+            _window.Closing += OnWindowClosing;
+
+            NotifyState("Native window initialized, starting event loop");
+
+            // window.Run() starts the GLFW message loop and blocks this background thread until closed
+            _window.Run();
+        }
+        catch (Exception ex)
+        {
+            NotifyState($"Error: {ex.Message}");
+        }
+        finally
+        {
+            CleanupGlBuffers();
+
+            if (_inputContext != null)
+            {
+                foreach (var keyboard in _inputContext.Keyboards)
+                    keyboard.KeyDown -= OnKeyDown;
+                _inputContext.Dispose();
+                _inputContext = null;
+            }
+
+            if (_window != null)
+            {
+                _window.Render -= OnWindowRender;
+                _window.FramebufferResize -= OnWindowResize;
+                _window.Closing -= OnWindowClosing;
+
+                try
+                {
+                    _window.Dispose();
+                }
+                catch
+                {
+                    // Ignore dispose errors if already destroyed by native loop
+                }
+                _window = null;
+            }
+
+            if (_gl != null)
+            {
+                try
+                {
+                    _gl.Dispose();
+                }
+                catch
+                {
+                    // Ignore GL dispose errors
+                }
+                _gl = null;
+            }
+
+            NotifyRunning(false);
+            NotifyState("Window closed (Idle)");
+        }
+    }
+
+    private void OnWindowLoad()
+    {
+        if (_window == null) return;
+
+        // Initialize Silk.NET OpenGL API context on the window thread
+        _gl = GL.GetApi(_window);
+
+        // Enable Depth Testing for 3D rendering
+        _gl.Enable(EnableCap.DepthTest);
+        _gl.ClearColor(0.10f, 0.12f, 0.16f, 1.0f); // Sleek modern dark slate background
+
+        EnsureSceneRenderer();
+        _inputContext = _window.CreateInput();
+        foreach (var keyboard in _inputContext.Keyboards)
+            keyboard.KeyDown += OnKeyDown;
+
+        _fpsStopwatch.Start();
+        NotifyState($"OpenGL context active - {SceneMode} ready");
+    }
+
+    private void OnWindowResize(Vector2D<int> newSize)
+    {
+        _gl?.Viewport(0, 0, (uint)newSize.X, (uint)newSize.Y);
+    }
+
+    private void OnWindowRender(double deltaSeconds)
+    {
+        // Check if Stop was requested: safely close the window from its own thread
+        if (_isClosingRequested)
+        {
+            _window?.Close();
+            return;
+        }
+
+        if (_gl == null || _window == null) return;
+
+        EnsureSceneRenderer();
+        _gl.Clear((uint)(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit));
+        if (SceneMode == GameSceneMode.SpaceDemo)
+            _spaceRenderer?.Render(_window);
+        else
+            _labyrinthRenderer?.Render(_window);
+
+        // Measure FPS and marshal statistics to MAUI UI thread
+        _frameCount++;
+        if (_fpsStopwatch.ElapsedMilliseconds >= 500)
+        {
+            double seconds = _fpsStopwatch.Elapsed.TotalSeconds;
+            double fps = _frameCount / seconds;
+            double frameTimeMs = deltaSeconds * 1000.0;
+
+            var stats = new WindowStats
+            {
+                Fps = fps,
+                FrameTimeMs = frameTimeMs,
+                Width = _window.Size.X,
+                Height = _window.Size.Y,
+                State = SceneMode == GameSceneMode.SpaceDemo
+                    ? "SpaceDemo - rotating planets, orbiting Enterprise and star field"
+                    : $"Level {Game.Level} - Diamonds {Game.Collected}/{Game.DiamondGoal} - {Game.Objective}"
+            };
+
+            // Marshaling to MAUI UI thread
+            try
+            {
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    StatsUpdated?.Invoke(stats);
+                });
+            }
+            catch
+            {
+                // Ignored if UI dispatcher is shutting down
+            }
+
+            _frameCount = 0;
+            _fpsStopwatch.Restart();
+        }
+    }
+
+    private void OnWindowClosing()
+    {
+        CleanupGlBuffers();
+    }
+
+    private void EnsureSceneRenderer()
+    {
+        if (_gl == null || _activeSceneMode == SceneMode)
+            return;
+
+        _labyrinthRenderer?.Dispose();
+        _spaceRenderer?.Dispose();
+        _labyrinthRenderer = null;
+        _spaceRenderer = null;
+        if (SceneMode == GameSceneMode.SpaceDemo)
+            _spaceRenderer = new SpaceDemoGlRenderer(_gl, Space);
+        else
+            _labyrinthRenderer = new LabyrinthGlRenderer(_gl, Game);
+        _activeSceneMode = SceneMode;
+    }
+
+    private void OnKeyDown(IKeyboard keyboard, Key key, int keyCode)
+    {
+        if (SceneMode == GameSceneMode.SpaceDemo)
+        {
+            switch (key)
+            {
+                case Key.W:
+                case Key.Up:
+                    Space.Rotate(0, -5f);
+                    break;
+                case Key.S:
+                case Key.Down:
+                    Space.Rotate(0, 5f);
+                    break;
+                case Key.A:
+                case Key.Left:
+                    Space.Rotate(-5f, 0);
+                    break;
+                case Key.D:
+                case Key.Right:
+                    Space.Rotate(5f, 0);
+                    break;
+                case Key.Q:
+                    Space.Zoom(-1f);
+                    break;
+                case Key.E:
+                    Space.Zoom(1f);
+                    break;
+            }
+            return;
+        }
+
+        switch (key)
+        {
+            case Key.W:
+            case Key.Up:
+                Game.MoveForward(0.18f);
+                break;
+            case Key.S:
+            case Key.Down:
+                Game.MoveForward(-0.18f);
+                break;
+            case Key.A:
+            case Key.Left:
+                Game.Rotate(9f);
+                break;
+            case Key.D:
+            case Key.Right:
+                Game.Rotate(-9f);
+                break;
+            case Key.Q:
+                Game.MoveSideways(-0.18f);
+                break;
+            case Key.E:
+                Game.MoveSideways(0.18f);
+                break;
+        }
+    }
+
+    private void CleanupGlBuffers()
+    {
+        lock (_lock)
+        {
+            _labyrinthRenderer?.Dispose();
+            _spaceRenderer?.Dispose();
+            _labyrinthRenderer = null;
+            _spaceRenderer = null;
+            _activeSceneMode = null;
+
+            _gl?.UseProgram(0);
+        }
+    }
+
+    private void NotifyState(string state)
+    {
+        try
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                StateChanged?.Invoke(state);
+            });
+        }
+        catch
+        {
+            // Ignored if UI dispatcher is shutting down
+        }
+    }
+
+    private void NotifyRunning(bool isRunning)
+    {
+        try
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                RunningStateChanged?.Invoke(isRunning);
+            });
+        }
+        catch
+        {
+            // Ignored if UI dispatcher is shutting down
+        }
+    }
+
+    public void Dispose()
+    {
+        Stop();
+        GC.SuppressFinalize(this);
+    }
+}

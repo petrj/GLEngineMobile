@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MauiSilkOpenGL.MainPage"
+             Title="GL Engine Demos">
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="18" MaximumWidthRequest="700">
+            <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                <Label Text="GL Engine Demos" FontSize="28" FontAttributes="Bold"
+                       HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light=#1E293B, Dark=#F8FAFC}" />
+                <Label Text="Choose a scene to explore"
+                       FontSize="15" HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" />
+            </VerticalStackLayout>
+
+            <HorizontalStackLayout Spacing="12" HorizontalOptions="Center">
+                <Button x:Name="LabyrinthBtn" Text="Labyrinth" Clicked="OnLabyrinthSelected" />
+                <Button x:Name="SpaceBtn" Text="SpaceDemo" Clicked="OnSpaceSelected" />
+            </HorizontalStackLayout>
+
+            <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                <Label x:Name="SceneTitle" Text="Easy 3D Labyrinth" FontSize="24" FontAttributes="Bold"
+                       HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light=#1E293B, Dark=#F8FAFC}" />
+                <Label x:Name="SceneDescription" Text="Find the diamonds. Unlock the exit. Reach the next level."
+                       FontSize="15" HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" />
+            </VerticalStackLayout>
+
+            <Border StrokeShape="RoundRectangle 12" Stroke="#CBD5E1" StrokeThickness="1" Padding="20"
+                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}">
+                <VerticalStackLayout Spacing="14">
+                    <Label Text="Scene" FontSize="18" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" />
+                    <HorizontalStackLayout Spacing="12" HorizontalOptions="Center">
+                        <Button x:Name="LaunchBtn" Text="Play Labyrinth" FontAttributes="Bold"
+                                BackgroundColor="#2563EB" TextColor="White" CornerRadius="8" Padding="20,12"
+                                Clicked="OnLaunchClicked" />
+                        <Button x:Name="StopBtn" Text="Close Game" FontAttributes="Bold"
+                                BackgroundColor="#DC2626" TextColor="White" CornerRadius="8" Padding="20,12"
+                                IsEnabled="False" Clicked="OnStopClicked" />
+                    </HorizontalStackLayout>
+                    <Label x:Name="StatusLabel" Text="Collect every diamond to unlock the exit"
+                           FontAttributes="Bold" HorizontalTextAlignment="Center" TextColor="#EAB308" />
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+                        <Label Grid.Row="0" Text="Performance:" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" />
+                        <Label x:Name="FpsLabel" Grid.Row="0" Grid.Column="1" Text="-- FPS" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F8FAFC}" />
+                        <Label Grid.Row="1" Text="Viewport:" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" />
+                        <Label x:Name="ResolutionLabel" Grid.Row="1" Grid.Column="1" Text="-- x --" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F8FAFC}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border StrokeShape="RoundRectangle 12" Stroke="#CBD5E1" StrokeThickness="1" Padding="20"
+                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Controls" FontSize="18" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" />
+                    <Label x:Name="ThreadInfoLabel" Text="Keyboard: W/S move, A/D turn, Q/E strafe"
+                           FontSize="13" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" />
+                    <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                        <Button Grid.Row="0" Grid.Column="1" Text="Forward / Tilt up" Clicked="OnForwardClicked" />
+                        <Button Grid.Row="1" Grid.Column="0" Text="Turn left" Clicked="OnLeftClicked" />
+                        <Button Grid.Row="1" Grid.Column="1" Text="Back / Tilt down" Clicked="OnBackwardClicked" />
+                        <Button Grid.Row="1" Grid.Column="2" Text="Turn right" Clicked="OnRightClicked" />
+                        <Button Grid.Row="2" Grid.Column="0" Text="Zoom in" Clicked="OnZoomInClicked" />
+                        <Button Grid.Row="2" Grid.Column="2" Text="Zoom out" Clicked="OnZoomOutClicked" />
+                    </Grid>
+                    <Button x:Name="RestartBtn" Text="Restart level 1" HorizontalOptions="Center" Clicked="OnRestartClicked" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Two scenes migrated from Xamarin/OpenTK: a procedural labyrinth and an animated space system. Desktop uses Silk.NET OpenGL; Android uses native OpenGL ES."
+                   FontSize="12" TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
