@@ -11,6 +11,7 @@ namespace MauiSilkOpenGL.Platforms.Android;
 internal sealed class SpaceDemoGlesRenderer : Java.Lang.Object, GLSurfaceView.IRenderer
 {
     private readonly SpaceDemoModel _space;
+    private readonly SpaceDemoEnterpriseMesh _enterpriseMesh;
     private readonly float[] _projection = new float[16];
     private readonly float[] _view = new float[16];
     private readonly float[] _viewProjection = new float[16];
@@ -31,6 +32,7 @@ internal sealed class SpaceDemoGlesRenderer : Java.Lang.Object, GLSurfaceView.IR
     public SpaceDemoGlesRenderer(SpaceDemoModel space)
     {
         _space = space;
+        _enterpriseMesh = SpaceDemoEnterpriseMesh.Load();
     }
 
     public void OnSurfaceCreated(KhronosGL10? gl, KhronosEglConfig? config)
@@ -165,7 +167,7 @@ void main() {
         var shipAngle = -snapshot.Time * 1.0472f + MathF.PI / 2f;
         var ship = new Vector3(MathF.Cos(shipAngle) * 6f, MathF.Sin(shipAngle) * 0.8f, MathF.Sin(shipAngle) * 5f);
         firstVertex = data.Count / 8;
-        AddShip(data, ship, MathF.PI - shipAngle);
+        _enterpriseMesh.AddTo(data, ship, MathF.PI - shipAngle);
         AddBatch(batches, "tex.jpg", firstVertex, data.Count / 8);
         firstVertex = data.Count / 8;
         AddCube(data, new Vector3(10, 0, 4), 2f);
@@ -301,32 +303,6 @@ void main() {
             var n1 = Vector3.Normalize(Vector3.Cross(planeNormal, radial1)) * thickness;
             AddQuad(data, p0 - n0, p1 - n1, p1 + n1, p0 + n0, color);
         }
-    }
-
-    private static void AddShip(List<float> data, Vector3 center, float yaw)
-    {
-        var forward = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw));
-        var right = new Vector3(forward.Z, 0, -forward.X);
-        AddSphere(data, center + forward * 0.75f, 0.58f, 16, 8, 0, (_, _) => Vector3.One, "tex.jpg");
-        AddBox(data, center + forward * 0.15f, center + forward * 1.25f, 0.13f, new Vector3(0.72f, 0.79f, 0.86f), "tex.jpg");
-        AddBox(data, center - forward * 0.15f, center - forward * 1.15f + right * 0.74f, 0.09f, new Vector3(0.68f, 0.76f, 0.86f), "tex.jpg");
-        AddBox(data, center - forward * 0.15f, center - forward * 1.15f - right * 0.74f, 0.09f, new Vector3(0.68f, 0.76f, 0.86f), "tex.jpg");
-        AddBox(data, center - forward * 0.55f + right * 0.74f, center - forward * 1.45f + right * 0.74f, 0.12f, new Vector3(0.25f, 0.65f, 1f), "tex.jpg");
-        AddBox(data, center - forward * 0.55f - right * 0.74f, center - forward * 1.45f - right * 0.74f, 0.12f, new Vector3(0.25f, 0.65f, 1f), "tex.jpg");
-    }
-
-    private static void AddBox(List<float> data, Vector3 start, Vector3 end, float halfWidth, Vector3 color, string? texture = null)
-    {
-        var forward = Vector3.Normalize(end - start);
-        var side = new Vector3(-forward.Z, 0, forward.X) * halfWidth;
-        var up = new Vector3(0, halfWidth * 0.35f, 0);
-        var a = start - side - up;
-        var b = start + side - up;
-        var c = end + side + up;
-        var d = end - side + up;
-        AddQuad(data, a, b, c, d, color, texture);
-        AddQuad(data, b, a, a + up * 2, b + up * 2, color * 0.82f, texture);
-        AddQuad(data, d, c, c + up * 2, d + up * 2, color * 0.9f, texture);
     }
 
     private static void AddCube(List<float> data, Vector3 center, float size)

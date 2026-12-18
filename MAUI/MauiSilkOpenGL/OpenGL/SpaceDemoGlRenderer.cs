@@ -10,6 +10,7 @@ internal sealed unsafe class SpaceDemoGlRenderer : IDisposable
 {
     private readonly GL _gl;
     private readonly SpaceDemoModel _space;
+    private readonly SpaceDemoEnterpriseMesh _enterpriseMesh;
     private readonly uint _vao;
     private readonly uint _vbo;
     private readonly uint _program;
@@ -28,6 +29,7 @@ internal sealed unsafe class SpaceDemoGlRenderer : IDisposable
     {
         _gl = gl;
         _space = space;
+        _enterpriseMesh = SpaceDemoEnterpriseMesh.Load();
         _program = CreateProgram();
         _viewLocation = _gl.GetUniformLocation(_program, "uView");
         _projectionLocation = _gl.GetUniformLocation(_program, "uProjection");
@@ -115,7 +117,7 @@ internal sealed unsafe class SpaceDemoGlRenderer : IDisposable
         AddOrbit(vertices, Vector3.Zero, 6f, 5f, new Vector3(0.32f, 0.4f, 0.56f));
         AddBatch(batches, null, firstVertex, vertices.Count / 8);
         firstVertex = vertices.Count / 8;
-        AddEnterprise(vertices, shipPosition, MathF.PI - shipAngle);
+        _enterpriseMesh.AddTo(vertices, shipPosition, MathF.PI - shipAngle);
         AddBatch(batches, "tex.jpg", firstVertex, vertices.Count / 8);
         firstVertex = vertices.Count / 8;
         AddCube(vertices, new Vector3(10, 0, 4), 2f);
@@ -241,33 +243,6 @@ internal sealed unsafe class SpaceDemoGlRenderer : IDisposable
             var n1 = Vector3.Normalize(new Vector3(MathF.Cos(a1) * radiusZ, 0, MathF.Sin(a1) * radiusX)) * thickness;
             AddQuad(vertices, p0 - n0, p1 - n1, p1 + n1, p0 + n0, color);
         }
-    }
-
-    private static void AddEnterprise(List<float> vertices, Vector3 center, float yaw)
-    {
-        var forward = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw));
-        var right = new Vector3(forward.Z, 0, -forward.X);
-        var saucer = center + forward * 0.75f;
-        AddSphere(vertices, saucer, 0.58f, 16, 8, 0, (_, _) => new Vector3(0.72f, 0.79f, 0.86f), "tex.jpg");
-        AddBox(vertices, center + forward * 0.15f, center + forward * 1.25f, 0.13f, new Vector3(0.72f, 0.79f, 0.86f), "tex.jpg");
-        AddBox(vertices, center - forward * 0.15f, center - forward * 1.15f + right * 0.74f, 0.09f, new Vector3(0.68f, 0.76f, 0.86f), "tex.jpg");
-        AddBox(vertices, center - forward * 0.15f, center - forward * 1.15f - right * 0.74f, 0.09f, new Vector3(0.68f, 0.76f, 0.86f), "tex.jpg");
-        AddBox(vertices, center - forward * 0.55f + right * 0.74f, center - forward * 1.45f + right * 0.74f, 0.12f, new Vector3(0.25f, 0.65f, 1f), "tex.jpg");
-        AddBox(vertices, center - forward * 0.55f - right * 0.74f, center - forward * 1.45f - right * 0.74f, 0.12f, new Vector3(0.25f, 0.65f, 1f), "tex.jpg");
-    }
-
-    private static void AddBox(List<float> vertices, Vector3 start, Vector3 end, float halfWidth, Vector3 color, string? texture = null)
-    {
-        var forward = Vector3.Normalize(end - start);
-        var side = new Vector3(-forward.Z, 0, forward.X) * halfWidth;
-        var up = new Vector3(0, halfWidth * 0.35f, 0);
-        var a = start - side - up;
-        var b = start + side - up;
-        var c = end + side + up;
-        var d = end - side + up;
-        AddQuad(vertices, a, b, c, d, color, texture);
-        AddQuad(vertices, b, a, a + up * 2, b + up * 2, color * 0.82f, texture);
-        AddQuad(vertices, d, c, c + up * 2, d + up * 2, color * 0.9f, texture);
     }
 
     private static void AddCube(List<float> vertices, Vector3 center, float size)

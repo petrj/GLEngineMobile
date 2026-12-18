@@ -1,6 +1,6 @@
 # GL Engine Demos - .NET MAUI and OpenGL
 
-This MAUI app hosts two migrated Xamarin/OpenTK scenes: **Easy 3D Labyrinth** and **SpaceDemo**. The labyrinth is a first-person, procedurally generated corridor maze: collect its diamonds to unlock the exit, then find the exit to advance to a harder level. SpaceDemo displays a rotating Earth and Moon, an orbiting Enterprise, a Borg cube, and a star field.
+This MAUI app hosts two migrated Xamarin/OpenTK scenes: **Easy 3D Labyrinth** and **SpaceDemo**. The labyrinth is a first-person, procedurally generated corridor maze: collect its diamonds to unlock the exit, then find the exit to advance to a harder level. SpaceDemo displays a rotating Earth and Moon, an orbiting Enterprise, a Borg cube, and a star field. Its Enterprise mesh is triangulated from the legacy `enterprise.xml` export into `Resources/Raw/SpaceTextures/enterprise.mesh` and shared by the desktop and Android renderers. Regenerate the mesh after editing the XML with `pwsh -File Tools/ConvertEnterpriseXml.ps1`.
 
 ## Gameplay and controls
 
