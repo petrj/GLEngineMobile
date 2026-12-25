@@ -58,6 +58,87 @@ internal static class LabyrinthMesh
         return builder.Build().Vertices;
     }
 
+    public static float[] BuildAlienVertices()
+    {
+        var builder = new MeshBuilder();
+        AddAlienFigure(builder);
+        return builder.Build().Vertices;
+    }
+
+    public static float[] BuildTeleportBeamVertices()
+    {
+        var builder = new MeshBuilder();
+        const int sides = 16;
+        const float radiusBottom = 0.44f;
+        const float radiusMid = 0.36f;
+        const float radiusTop = 0.50f;
+        const float midY = 1.35f;
+        const float topY = 2.76f;
+        var bottomColor = new Vector3(0.20f, 0.92f, 0.82f);
+        var midColor = new Vector3(0.50f, 1.00f, 0.88f);
+        var topColor = new Vector3(0.14f, 0.72f, 0.78f);
+
+        for (var i = 0; i < sides; i++)
+        {
+            var a0 = i * MathF.Tau / sides;
+            var a1 = (i + 1) * MathF.Tau / sides;
+            var c0 = MathF.Cos(a0);
+            var s0 = MathF.Sin(a0);
+            var c1 = MathF.Cos(a1);
+            var s1 = MathF.Sin(a1);
+            var shade = (i & 1) == 0 ? 1.0f : 0.74f;
+
+            var b0 = new Vector3(c0 * radiusBottom, 0.02f, s0 * radiusBottom);
+            var b1 = new Vector3(c1 * radiusBottom, 0.02f, s1 * radiusBottom);
+            var m0 = new Vector3(c0 * radiusMid, midY, s0 * radiusMid);
+            var m1 = new Vector3(c1 * radiusMid, midY, s1 * radiusMid);
+            var t0 = new Vector3(c0 * radiusTop, topY, s0 * radiusTop);
+            var t1 = new Vector3(c1 * radiusTop, topY, s1 * radiusTop);
+
+            builder.AddQuad(null, b0, b1, m1, m0, (bottomColor + midColor) * (0.5f * shade));
+            builder.AddQuad(null, m0, m1, t1, t0, (midColor + topColor) * (0.5f * shade));
+        }
+
+        return builder.Build().Vertices;
+    }
+
+    public static float[] BuildTeleportRingVertices()
+    {
+        var builder = new MeshBuilder();
+        const int sides = 20;
+        const float innerRadius = 0.34f;
+        const float outerRadius = 0.56f;
+        const float bandHeight = 0.07f;
+        var ringColor = new Vector3(0.55f, 1.0f, 0.90f);
+        var edgeColor = new Vector3(0.22f, 0.92f, 0.85f);
+
+        for (var i = 0; i < sides; i++)
+        {
+            var a0 = i * MathF.Tau / sides;
+            var a1 = (i + 1) * MathF.Tau / sides;
+            var c0 = MathF.Cos(a0);
+            var s0 = MathF.Sin(a0);
+            var c1 = MathF.Cos(a1);
+            var s1 = MathF.Sin(a1);
+
+            // Flat glowing halo disk ring
+            var in0 = new Vector3(c0 * innerRadius, 0f, s0 * innerRadius);
+            var in1 = new Vector3(c1 * innerRadius, 0f, s1 * innerRadius);
+            var out0 = new Vector3(c0 * outerRadius, 0f, s0 * outerRadius);
+            var out1 = new Vector3(c1 * outerRadius, 0f, s1 * outerRadius);
+            builder.AddQuad(null, in0, in1, out1, out0, ringColor);
+
+            // Thin luminous vertical rim skirt so the ring reads clearly from eye level
+            var lo0 = new Vector3(c0 * outerRadius, -bandHeight * 0.5f, s0 * outerRadius);
+            var lo1 = new Vector3(c1 * outerRadius, -bandHeight * 0.5f, s1 * outerRadius);
+            var hi0 = new Vector3(c0 * outerRadius, bandHeight * 0.5f, s0 * outerRadius);
+            var hi1 = new Vector3(c1 * outerRadius, bandHeight * 0.5f, s1 * outerRadius);
+            builder.AddQuad(null, lo0, lo1, hi1, hi0, edgeColor);
+        }
+
+        return builder.Build().Vertices;
+    }
+
     private static string GetWallTexture((int X, int Z) cell) =>
         $"labWall{Math.Abs(cell.X * 17 + cell.Z * 31) % 30}.jpg";
 
@@ -189,6 +270,228 @@ internal static class LabyrinthMesh
             Math.Clamp(intensity * 1.08f + spec * 0.55f, 0f, 1f));
 
         builder.AddTriangle("blue0.jpg", a, uvA, b, uvB, c, uvC, color);
+    }
+
+    private static void AddAlienFigure(MeshBuilder builder)
+    {
+        // Classic small "Gray" alien figure facing +Z, feet resting at y = 0, total height ~1.40 m
+        var skinBase = new Vector3(0.76f, 0.80f, 0.84f);
+        var skinDark = new Vector3(0.58f, 0.62f, 0.68f);
+        var eyeBase = new Vector3(0.03f, 0.04f, 0.06f);
+        var glintColor = new Vector3(0.92f, 0.96f, 1.0f);
+
+        // Iconic oversized pear-shaped cranium (wider brow, tapering gently to delicate chin)
+        AddAlienHead(builder, new Vector3(0f, 1.15f, 0.02f), 0.185f, 0.225f, 0.205f, 10, 14, skinBase);
+
+        // Large glossy pitch-black tilted almond eyes
+        AddAlienEye(builder, new Vector3(-0.088f, 1.105f, 0.165f), -0.34f, -0.32f, 0.068f, 0.095f, 0.042f, eyeBase, glintColor, true);
+        AddAlienEye(builder, new Vector3(0.088f, 1.105f, 0.165f), 0.34f, 0.32f, 0.068f, 0.095f, 0.042f, eyeBase, glintColor, false);
+
+        // Slender neck
+        AddTaperedLimb(builder, new Vector3(0f, 0.84f, -0.005f), new Vector3(0f, 0.98f, 0.01f), 0.044f, 0.036f, 8, skinDark);
+
+        // Slim tapering torso (pelvis -> waist -> narrow sloping shoulders)
+        AddTaperedLimb(builder, new Vector3(0f, 0.50f, 0f), new Vector3(0f, 0.65f, 0.005f), 0.092f, 0.072f, 10, skinBase, 0.72f);
+        AddTaperedLimb(builder, new Vector3(0f, 0.64f, 0.005f), new Vector3(0f, 0.84f, 0f), 0.072f, 0.118f, 10, skinBase, 0.66f);
+        AddEllipsoid(builder, new Vector3(0f, 0.83f, 0f), 0.155f, 0.055f, 0.085f, 6, 10, skinBase);
+        AddEllipsoid(builder, new Vector3(0f, 0.50f, 0f), 0.100f, 0.060f, 0.074f, 6, 10, skinDark);
+
+        // Slender arms hanging slightly forward/outward with elongated alien hands
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var shoulder = new Vector3(side * 0.145f, 0.81f, 0.0f);
+            var elbow = new Vector3(side * 0.215f, 0.58f, 0.035f);
+            var wrist = new Vector3(side * 0.195f, 0.34f, 0.095f);
+            var handTip = new Vector3(side * 0.185f, 0.25f, 0.115f);
+            AddEllipsoid(builder, shoulder, 0.042f, 0.042f, 0.042f, 4, 8, skinBase);
+            AddTaperedLimb(builder, shoulder, elbow, 0.034f, 0.028f, 7, skinBase);
+            AddTaperedLimb(builder, elbow, wrist, 0.028f, 0.023f, 7, skinDark);
+            AddTaperedLimb(builder, wrist, handTip, 0.030f, 0.016f, 6, skinBase, 0.65f);
+        }
+
+        // Slim legs and small flat feet grounded at y = 0
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var hip = new Vector3(side * 0.068f, 0.50f, 0f);
+            var knee = new Vector3(side * 0.076f, 0.26f, 0.025f);
+            var ankle = new Vector3(side * 0.072f, 0.045f, -0.01f);
+            AddTaperedLimb(builder, hip, knee, 0.045f, 0.034f, 8, skinDark);
+            AddTaperedLimb(builder, knee, ankle, 0.033f, 0.025f, 8, skinBase);
+            AddEllipsoid(builder, new Vector3(side * 0.074f, 0.028f, 0.055f), 0.042f, 0.028f, 0.095f, 4, 8, skinDark);
+        }
+    }
+
+    private static readonly Vector3 AlienKeyLight = Vector3.Normalize(new Vector3(0.45f, 0.72f, 0.65f));
+    private static readonly Vector3 AlienRimLight = Vector3.Normalize(new Vector3(-0.65f, 0.35f, -0.55f));
+    private static readonly Vector3 AlienHalfVector = Vector3.Normalize(AlienKeyLight + new Vector3(0f, 0.1f, 1f));
+
+    private static void AddAlienHead(MeshBuilder builder, Vector3 center, float rx, float ry, float rz, int stacks, int slices, Vector3 baseColor)
+    {
+        for (var st = 0; st < stacks; st++)
+        {
+            var phi0 = -MathF.PI / 2f + st * MathF.PI / stacks;
+            var phi1 = -MathF.PI / 2f + (st + 1) * MathF.PI / stacks;
+            for (var sl = 0; sl < slices; sl++)
+            {
+                var th0 = sl * MathF.Tau / slices;
+                var th1 = (sl + 1) * MathF.Tau / slices;
+                var p00 = AlienHeadPoint(center, rx, ry, rz, phi0, th0);
+                var p10 = AlienHeadPoint(center, rx, ry, rz, phi0, th1);
+                var p11 = AlienHeadPoint(center, rx, ry, rz, phi1, th1);
+                var p01 = AlienHeadPoint(center, rx, ry, rz, phi1, th0);
+                AddAlienQuad(builder, center, p00, p10, p11, p01, baseColor, 0.18f, 8f);
+            }
+        }
+    }
+
+    private static Vector3 AlienHeadPoint(Vector3 center, float rx, float ry, float rz, float phi, float theta)
+    {
+        var sinP = MathF.Sin(phi);
+        var cosP = MathF.Cos(phi);
+        // Wider dome at the top, tapering sharply into a narrow alien chin at the bottom
+        var pear = sinP >= 0f ? 1.0f + sinP * 0.22f : 1.0f + sinP * 0.44f;
+        var chinForward = sinP < -0.1f ? (-sinP - 0.1f) * 0.045f * MathF.Max(0f, MathF.Cos(theta)) : 0f;
+        return center + new Vector3(
+            cosP * MathF.Sin(theta) * rx * pear,
+            sinP * ry,
+            cosP * MathF.Cos(theta) * rz * pear + chinForward);
+    }
+
+    private static void AddAlienEye(
+        MeshBuilder builder, Vector3 center, float rollZ, float yawY,
+        float rx, float ry, float rz, Vector3 eyeColor, Vector3 glintColor, bool isLeft)
+    {
+        var rot = Matrix4x4.CreateRotationZ(rollZ) * Matrix4x4.CreateRotationY(yawY);
+        const int stacks = 6;
+        const int slices = 8;
+        for (var st = 0; st < stacks; st++)
+        {
+            var phi0 = -MathF.PI / 2f + st * MathF.PI / stacks;
+            var phi1 = -MathF.PI / 2f + (st + 1) * MathF.PI / stacks;
+            for (var sl = 0; sl < slices; sl++)
+            {
+                var th0 = sl * MathF.Tau / slices;
+                var th1 = (sl + 1) * MathF.Tau / slices;
+                var p00 = center + Vector3.Transform(SpherePt(rx, ry, rz, phi0, th0), rot);
+                var p10 = center + Vector3.Transform(SpherePt(rx, ry, rz, phi0, th1), rot);
+                var p11 = center + Vector3.Transform(SpherePt(rx, ry, rz, phi1, th1), rot);
+                var p01 = center + Vector3.Transform(SpherePt(rx, ry, rz, phi1, th0), rot);
+                AddAlienQuad(builder, center, p00, p10, p11, p01, eyeColor, 0.55f, 20f);
+            }
+        }
+
+        // Tiny bright wet glint dot on the upper outer edge of each black eye
+        var glintCenter = center + new Vector3(isLeft ? 0.014f : -0.014f, 0.028f, rz * 0.92f);
+        AddEllipsoidFlat(builder, glintCenter, 0.012f, 0.014f, 0.008f, glintColor);
+    }
+
+    private static void AddEllipsoid(MeshBuilder builder, Vector3 center, float rx, float ry, float rz, int stacks, int slices, Vector3 baseColor)
+    {
+        for (var st = 0; st < stacks; st++)
+        {
+            var phi0 = -MathF.PI / 2f + st * MathF.PI / stacks;
+            var phi1 = -MathF.PI / 2f + (st + 1) * MathF.PI / stacks;
+            for (var sl = 0; sl < slices; sl++)
+            {
+                var th0 = sl * MathF.Tau / slices;
+                var th1 = (sl + 1) * MathF.Tau / slices;
+                var p00 = center + SpherePt(rx, ry, rz, phi0, th0);
+                var p10 = center + SpherePt(rx, ry, rz, phi0, th1);
+                var p11 = center + SpherePt(rx, ry, rz, phi1, th1);
+                var p01 = center + SpherePt(rx, ry, rz, phi1, th0);
+                AddAlienQuad(builder, center, p00, p10, p11, p01, baseColor, 0.14f, 8f);
+            }
+        }
+    }
+
+    private static void AddEllipsoidFlat(MeshBuilder builder, Vector3 center, float rx, float ry, float rz, Vector3 color)
+    {
+        const int stacks = 3;
+        const int slices = 6;
+        for (var st = 0; st < stacks; st++)
+        {
+            var phi0 = -MathF.PI / 2f + st * MathF.PI / stacks;
+            var phi1 = -MathF.PI / 2f + (st + 1) * MathF.PI / stacks;
+            for (var sl = 0; sl < slices; sl++)
+            {
+                var th0 = sl * MathF.Tau / slices;
+                var th1 = (sl + 1) * MathF.Tau / slices;
+                var p00 = center + SpherePt(rx, ry, rz, phi0, th0);
+                var p10 = center + SpherePt(rx, ry, rz, phi0, th1);
+                var p11 = center + SpherePt(rx, ry, rz, phi1, th1);
+                var p01 = center + SpherePt(rx, ry, rz, phi1, th0);
+                builder.AddQuad(null, p00, p10, p11, p01, color);
+            }
+        }
+    }
+
+    private static Vector3 SpherePt(float rx, float ry, float rz, float phi, float theta) => new(
+        MathF.Cos(phi) * MathF.Sin(theta) * rx,
+        MathF.Sin(phi) * ry,
+        MathF.Cos(phi) * MathF.Cos(theta) * rz);
+
+    private static void AddTaperedLimb(MeshBuilder builder, Vector3 start, Vector3 end, float r0, float r1, int sides, Vector3 baseColor, float zScale = 1f)
+    {
+        var axis = end - start;
+        if (axis.LengthSquared() < 1e-8f)
+            return;
+
+        var up = Vector3.Normalize(axis);
+        var refVec = MathF.Abs(Vector3.Dot(up, Vector3.UnitZ)) > 0.9f ? Vector3.UnitX : Vector3.UnitZ;
+        var right = Vector3.Normalize(Vector3.Cross(refVec, up));
+        var forward = Vector3.Normalize(Vector3.Cross(up, right));
+        var center = (start + end) * 0.5f;
+
+        for (var i = 0; i < sides; i++)
+        {
+            var a0 = i * MathF.Tau / sides;
+            var a1 = (i + 1) * MathF.Tau / sides;
+            var d0 = right * MathF.Cos(a0) + forward * (MathF.Sin(a0) * zScale);
+            var d1 = right * MathF.Cos(a1) + forward * (MathF.Sin(a1) * zScale);
+            var p00 = start + d0 * r0;
+            var p10 = start + d1 * r0;
+            var p11 = end + d1 * r1;
+            var p01 = end + d0 * r1;
+            AddAlienQuad(builder, center, p00, p10, p11, p01, baseColor, 0.14f, 8f);
+        }
+    }
+
+    private static void AddAlienQuad(
+        MeshBuilder builder, Vector3 partCenter,
+        Vector3 a, Vector3 b, Vector3 c, Vector3 d,
+        Vector3 baseColor, float specStrength, float specPower)
+    {
+        AddAlienFacet(builder, partCenter, a, b, c, baseColor, specStrength, specPower);
+        AddAlienFacet(builder, partCenter, a, c, d, baseColor, specStrength, specPower);
+    }
+
+    private static void AddAlienFacet(
+        MeshBuilder builder, Vector3 partCenter,
+        Vector3 a, Vector3 b, Vector3 c,
+        Vector3 baseColor, float specStrength, float specPower)
+    {
+        var normal = Vector3.Cross(b - a, c - a);
+        if (normal.LengthSquared() < 1e-8f)
+            return;
+
+        normal = Vector3.Normalize(normal);
+        var faceCenter = (a + b + c) / 3f;
+        if (Vector3.Dot(normal, faceCenter - partCenter) < 0f)
+        {
+            (b, c) = (c, b);
+            normal = -normal;
+        }
+
+        var key = MathF.Max(Vector3.Dot(normal, AlienKeyLight), 0f);
+        var rim = MathF.Max(Vector3.Dot(normal, AlienRimLight), 0f);
+        var spec = MathF.Pow(MathF.Max(Vector3.Dot(normal, AlienHalfVector), 0f), specPower);
+        var shade = 0.44f + 0.48f * key;
+        var color = new Vector3(
+            Math.Clamp(baseColor.X * shade + rim * 0.18f + spec * specStrength, 0f, 1f),
+            Math.Clamp(baseColor.Y * shade + rim * 0.24f + spec * specStrength, 0f, 1f),
+            Math.Clamp(baseColor.Z * shade + rim * 0.28f + spec * specStrength, 0f, 1f));
+
+        builder.AddTriangle(null, a, Vector2.Zero, b, Vector2.Zero, c, Vector2.Zero, color);
     }
 
     private static void AddBox(MeshBuilder builder, float x0, float y0, float z0, float x1, float y1, float z1, Vector3 color)

@@ -17,15 +17,26 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
     private readonly uint _diamondVao;
     private readonly uint _diamondVbo;
     private readonly uint _diamondVertexCount;
+    private readonly uint _alienVao;
+    private readonly uint _alienVbo;
+    private readonly uint _alienVertexCount;
+    private readonly uint _beamVao;
+    private readonly uint _beamVbo;
+    private readonly uint _beamVertexCount;
+    private readonly uint _ringVao;
+    private readonly uint _ringVbo;
+    private readonly uint _ringVertexCount;
     private readonly uint _program;
     private readonly int _modelLocation;
     private readonly int _viewLocation;
     private readonly int _projectionLocation;
     private readonly int _textureLocation;
     private readonly int _useTextureLocation;
+    private readonly int _alphaLocation;
     private readonly Dictionary<string, uint> _textures = new(StringComparer.OrdinalIgnoreCase);
     private int _meshRevision = -1;
     private LabyrinthMeshBatch[] _batches = [];
+    private double _lastElapsedSeconds;
 
     public LabyrinthGlRenderer(GL gl, LabyrinthGame game)
     {
@@ -37,6 +48,7 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
         _projectionLocation = _gl.GetUniformLocation(_program, "uProjection");
         _textureLocation = _gl.GetUniformLocation(_program, "uTexture");
         _useTextureLocation = _gl.GetUniformLocation(_program, "uUseTexture");
+        _alphaLocation = _gl.GetUniformLocation(_program, "uAlpha");
         _vao = _gl.GenVertexArray();
         _vbo = _gl.GenBuffer();
         ConfigureVertexLayout(_vao, _vbo);
@@ -49,6 +61,33 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _diamondVbo);
         fixed (float* data = diamondVertices)
             _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(diamondVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
+
+        var alienVertices = LabyrinthMesh.BuildAlienVertices();
+        _alienVertexCount = (uint)(alienVertices.Length / 8);
+        _alienVao = _gl.GenVertexArray();
+        _alienVbo = _gl.GenBuffer();
+        ConfigureVertexLayout(_alienVao, _alienVbo);
+        _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _alienVbo);
+        fixed (float* data = alienVertices)
+            _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(alienVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
+
+        var beamVertices = LabyrinthMesh.BuildTeleportBeamVertices();
+        _beamVertexCount = (uint)(beamVertices.Length / 8);
+        _beamVao = _gl.GenVertexArray();
+        _beamVbo = _gl.GenBuffer();
+        ConfigureVertexLayout(_beamVao, _beamVbo);
+        _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _beamVbo);
+        fixed (float* data = beamVertices)
+            _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(beamVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
+
+        var ringVertices = LabyrinthMesh.BuildTeleportRingVertices();
+        _ringVertexCount = (uint)(ringVertices.Length / 8);
+        _ringVao = _gl.GenVertexArray();
+        _ringVbo = _gl.GenBuffer();
+        ConfigureVertexLayout(_ringVao, _ringVbo);
+        _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _ringVbo);
+        fixed (float* data = ringVertices)
+            _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(ringVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, 0);
 
         LoadTextures();
@@ -71,6 +110,11 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
 
     public unsafe void Render(ISilkWindow window)
     {
+        var elapsedSeconds = _clock.Elapsed.TotalSeconds;
+        var dt = (float)(elapsedSeconds - _lastElapsedSeconds);
+        _lastElapsedSeconds = elapsedSeconds;
+        _game.Update(dt);
+
         var snapshot = _game.CreateSnapshot();
         UpdateMesh(snapshot);
         var position = snapshot.Position;
@@ -89,6 +133,7 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
         _gl.UniformMatrix4(_viewLocation, 1, false, (float*)&view);
         _gl.UniformMatrix4(_projectionLocation, 1, false, (float*)&projection);
         _gl.Uniform1(_textureLocation, 0);
+        _gl.Uniform1(_alphaLocation, 1f);
         _gl.ActiveTexture(TextureUnit.Texture0);
         foreach (var batch in _batches)
         {
@@ -101,7 +146,7 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
 
         if (snapshot.Diamonds.Length > 0)
         {
-            var elapsed = (float)_clock.Elapsed.TotalSeconds;
+            var elapsed = (float)elapsedSeconds;
             _gl.BindVertexArray(_diamondVao);
             _gl.Uniform1(_useTextureLocation, 1);
             _gl.BindTexture(TextureTarget.Texture2D, _textures["blue0.jpg"]);
@@ -113,6 +158,72 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
                 _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&model);
                 _gl.DrawArrays(PrimitiveType.Triangles, 0, _diamondVertexCount);
             }
+        }
+
+        if (snapshot.Alien is { } alien)
+        {
+            var elapsed = (float)elapsedSeconds;
+            var bob = MathF.Sin(elapsed * 2.6f) * 0.03f * Math.Min(alien.ScaleXZ, 1f);
+            var isTransitioning = alien.BeamIntensity > 0.01f;
+            var flicker = isTransitioning
+                ? Math.Clamp(0.62f + 0.38f * MathF.Sin(elapsed * 46f) * MathF.Cos(elapsed * 29f), 0.22f, 1f)
+                : 1f;
+            var alienAlpha = Math.Clamp(alien.Alpha * flicker, 0f, 1f);
+
+            if (isTransitioning || alienAlpha < 0.999f)
+            {
+                _gl.Enable(EnableCap.Blend);
+                _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+            }
+
+            var alienModel = Matrix4x4.CreateScale(alien.ScaleXZ, alien.ScaleY, alien.ScaleXZ)
+                * Matrix4x4.CreateRotationY(alien.Yaw)
+                * Matrix4x4.CreateTranslation(alien.Position.X, alien.HeightOffset + bob, alien.Position.Y);
+            _gl.BindVertexArray(_alienVao);
+            _gl.Uniform1(_useTextureLocation, 0);
+            _gl.Uniform1(_alphaLocation, alienAlpha);
+            _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&alienModel);
+            _gl.DrawArrays(PrimitiveType.Triangles, 0, _alienVertexCount);
+
+            if (isTransitioning)
+            {
+                _gl.DepthMask(false);
+                _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.One);
+
+                var beamScaleXZ = 0.72f + 0.45f * alien.BeamIntensity;
+                var beamModel = Matrix4x4.CreateScale(beamScaleXZ, 1f, beamScaleXZ)
+                    * Matrix4x4.CreateRotationY(elapsed * 2.2f)
+                    * Matrix4x4.CreateTranslation(alien.Position.X, 0f, alien.Position.Y);
+                _gl.BindVertexArray(_beamVao);
+                _gl.Uniform1(_alphaLocation, alien.BeamIntensity * 0.34f);
+                _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&beamModel);
+                _gl.DrawArrays(PrimitiveType.Triangles, 0, _beamVertexCount);
+
+                _gl.BindVertexArray(_ringVao);
+                var sweep = alien.IsAppearing ? alien.EffectProgress : 1f - alien.EffectProgress;
+                var y1 = 0.08f + sweep * 1.92f;
+                var y2 = 2.00f - sweep * 1.92f;
+                var rScale1 = 0.80f + 0.40f * alien.BeamIntensity;
+                var rScale2 = 1.05f + 0.28f * alien.BeamIntensity;
+                _gl.Uniform1(_alphaLocation, alien.BeamIntensity * 0.85f);
+
+                var ring1 = Matrix4x4.CreateScale(rScale1, 1f, rScale1)
+                    * Matrix4x4.CreateTranslation(alien.Position.X, y1, alien.Position.Y);
+                _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&ring1);
+                _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
+
+                var ring2 = Matrix4x4.CreateScale(rScale2, 1f, rScale2)
+                    * Matrix4x4.CreateTranslation(alien.Position.X, y2, alien.Position.Y);
+                _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&ring2);
+                _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
+
+                _gl.DepthMask(true);
+                _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+            }
+
+            if (isTransitioning || alienAlpha < 0.999f)
+                _gl.Disable(EnableCap.Blend);
+            _gl.Uniform1(_alphaLocation, 1f);
         }
 
         _gl.BindTexture(TextureTarget.Texture2D, 0);
@@ -174,12 +285,13 @@ void main()
         var fragmentSource = version + @"
 uniform sampler2D uTexture;
 uniform bool uUseTexture;
+uniform float uAlpha;
 in vec2 vTexCoord;
 in vec3 vColor;
 out vec4 FragColor;
 void main()
 {
-    vec4 color = vec4(vColor, 1.0);
+    vec4 color = vec4(vColor, uAlpha);
     FragColor = uUseTexture ? color * texture(uTexture, vTexCoord) : color;
 }";
 
@@ -226,6 +338,12 @@ void main()
         _gl.DeleteVertexArray(_vao);
         _gl.DeleteBuffer(_diamondVbo);
         _gl.DeleteVertexArray(_diamondVao);
+        _gl.DeleteBuffer(_alienVbo);
+        _gl.DeleteVertexArray(_alienVao);
+        _gl.DeleteBuffer(_beamVbo);
+        _gl.DeleteVertexArray(_beamVao);
+        _gl.DeleteBuffer(_ringVbo);
+        _gl.DeleteVertexArray(_ringVao);
         _gl.DeleteProgram(_program);
     }
 }

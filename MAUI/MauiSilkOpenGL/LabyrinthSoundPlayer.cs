@@ -8,6 +8,9 @@ internal sealed class LabyrinthSoundPlayer : IDisposable
         LabyrinthSoundEvent.LastDiamondCollected => "Audio/lastdiamond.mp3",
         LabyrinthSoundEvent.DoorClosed => "Audio/doorclosed.mp3",
         LabyrinthSoundEvent.LevelComplete => "Audio/levelcomplete.mp3",
+        LabyrinthSoundEvent.AlienHit => "Audio/alien.mp3",
+        LabyrinthSoundEvent.AlienAppeared => "Audio/alienappear.mp3",
+        LabyrinthSoundEvent.AlienDisappeared => "Audio/aliendisappear.mp3",
         _ => throw new ArgumentOutOfRangeException(nameof(soundEvent), soundEvent, null)
     };
 
