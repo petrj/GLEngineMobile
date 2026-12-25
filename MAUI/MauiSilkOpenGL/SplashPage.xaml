@@ -38,16 +38,16 @@
                    Scale="0.90" />
 
             <VerticalStackLayout x:Name="TitleGroup" Spacing="6" HorizontalOptions="Center" Opacity="0" TranslationY="12">
-                <Label Text="GL ENGINE"
-                       FontSize="32"
+                <Label Text="EASY 3D LABYRINTH"
+                       FontSize="28"
                        FontAttributes="Bold"
-                       CharacterSpacing="4"
+                       CharacterSpacing="3"
                        HorizontalTextAlignment="Center"
                        TextColor="#F8FAFC" />
-                <Label Text="LABYRINTH  •  SPACEDEMO"
-                       FontSize="13"
+                <Label Text="FIND THE DIAMONDS  •  ESCAPE THE MAZE"
+                       FontSize="12"
                        FontAttributes="Bold"
-                       CharacterSpacing="2.2"
+                       CharacterSpacing="1.8"
                        HorizontalTextAlignment="Center"
                        TextColor="#67E8F9" />
             </VerticalStackLayout>

@@ -37,11 +37,6 @@
   <circle cx="228" cy="228" r="132" fill="#22D3EE" fill-opacity="0.06" />
   <circle cx="228" cy="228" r="126" fill="none" stroke="#22D3EE" stroke-opacity="0.24" stroke-width="2" stroke-dasharray="10 8" />
 
-  <ellipse cx="228" cy="228" rx="134" ry="44" transform="rotate(-24 228 228)"
-           fill="none" stroke="url(#orbitGlow)" stroke-width="4" />
-  <circle cx="346" cy="176" r="5" fill="#A5F3FC" />
-  <circle cx="110" cy="280" r="3.5" fill="#5EEAD4" fill-opacity="0.85" />
-
   <polygon points="184,118 272,118 338,184 338,272 272,338 184,338 118,272 118,184"
            fill="url(#metalFrame)" stroke="#0F172A" stroke-width="4" />
   <polygon points="190,130 266,130 326,190 326,266 266,326 190,326 130,266 130,190"

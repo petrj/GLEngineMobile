@@ -11,7 +11,7 @@ public partial class App : Application
 	{
 		return new Window(new SplashPage())
 		{
-			Title = "GL Engine Demos",
+			Title = "Easy 3D Labyrinth",
 			Width = 750,
 			Height = 860,
 			MinimumWidth = 600,
