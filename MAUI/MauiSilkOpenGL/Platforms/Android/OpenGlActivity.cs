@@ -25,6 +25,7 @@ public class OpenGlActivity : AndroidActivity
 {
     private readonly LabyrinthGame _game = new();
     private readonly SpaceDemoModel _space = new();
+    private readonly LabyrinthSoundPlayer _soundPlayer = new();
     private GameSceneMode _sceneMode;
     private GLSurfaceView? _glSurfaceView;
     private TextView? _objectiveLabel;
@@ -55,6 +56,7 @@ public class OpenGlActivity : AndroidActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        _game.SoundRequested += _soundPlayer.Play;
         var requestedMode = Intent?.GetIntExtra("sceneMode", (int)GameSceneMode.Labyrinth) ?? (int)GameSceneMode.Labyrinth;
         _sceneMode = Enum.IsDefined(typeof(GameSceneMode), requestedMode) ? (GameSceneMode)requestedMode : GameSceneMode.Labyrinth;
 
@@ -420,6 +422,13 @@ public class OpenGlActivity : AndroidActivity
         ResetControls();
         _glSurfaceView?.OnPause();
         base.OnPause();
+    }
+
+    protected override void OnDestroy()
+    {
+        _game.SoundRequested -= _soundPlayer.Play;
+        _soundPlayer.Dispose();
+        base.OnDestroy();
     }
 }
 

@@ -2,6 +2,14 @@ using System.Numerics;
 
 namespace MauiSilkOpenGL;
 
+public enum LabyrinthSoundEvent
+{
+    DiamondCollected,
+    LastDiamondCollected,
+    DoorClosed,
+    LevelComplete
+}
+
 public sealed class LabyrinthGame
 {
     private const int MapSize = 41;
@@ -20,6 +28,9 @@ public sealed class LabyrinthGame
     private int _collected;
     private int _diamondGoal;
     private int _revision;
+    private bool _wasNearLockedExit;
+
+    public event Action<LabyrinthSoundEvent>? SoundRequested;
 
     public int Level { get { lock (_sync) return _level; } }
     public int Collected { get { lock (_sync) return _collected; } }
@@ -116,24 +127,51 @@ public sealed class LabyrinthGame
 
     private void TryMove(Vector2 delta)
     {
-        var candidate = _position + delta;
-        var cellX = (int)MathF.Round(candidate.X / TileSize);
-        var cellZ = (int)MathF.Round(candidate.Y / TileSize);
-        if (cellX >= 0 && cellZ >= 0 && cellX < MapSize && cellZ < MapSize && _openCells[cellX, cellZ])
-            _position = candidate;
+        LabyrinthSoundEvent? soundEvent = null;
+        var levelCompleted = false;
 
-        var collected = _diamonds.RemoveWhere(cell => Vector2.Distance(_position, CellToWorld(cell)) < TileSize * 0.38f);
-        if (collected > 0)
-            _collected += collected;
-
-        if (collected > 0)
-            _revision++;
-
-        if (_diamonds.Count == 0 && IsNearExit())
+        lock (_sync)
         {
-            _level++;
-            GenerateLevel();
+            var candidate = _position + delta;
+            var cellX = (int)MathF.Round(candidate.X / TileSize);
+            var cellZ = (int)MathF.Round(candidate.Y / TileSize);
+            if (cellX >= 0 && cellZ >= 0 && cellX < MapSize && cellZ < MapSize && _openCells[cellX, cellZ])
+                _position = candidate;
+
+            var collected = _diamonds.RemoveWhere(cell => Vector2.Distance(_position, CellToWorld(cell)) < TileSize * 0.38f);
+            if (collected > 0)
+            {
+                _collected += collected;
+                _revision++;
+                soundEvent = _diamonds.Count == 0
+                    ? LabyrinthSoundEvent.LastDiamondCollected
+                    : LabyrinthSoundEvent.DiamondCollected;
+            }
+
+            var nearExit = IsNearExitCore();
+            var nearLockedExit = _diamonds.Count > 0 && nearExit;
+            if (nearLockedExit && !_wasNearLockedExit && soundEvent == null)
+                soundEvent = LabyrinthSoundEvent.DoorClosed;
+            _wasNearLockedExit = nearLockedExit;
+
+            if (_diamonds.Count == 0 && nearExit)
+            {
+                _level++;
+                GenerateLevel();
+                levelCompleted = true;
+            }
         }
+
+        if (soundEvent.HasValue)
+            SoundRequested?.Invoke(soundEvent.Value);
+        if (levelCompleted)
+            SoundRequested?.Invoke(LabyrinthSoundEvent.LevelComplete);
+    }
+
+    private bool IsNearExitCore()
+    {
+        var exitPosition = CellToWorld(_exit);
+        return Vector2.Distance(_position, exitPosition) < TileSize * 0.48f;
     }
 
     private void GenerateLevel()
@@ -156,6 +194,7 @@ public sealed class LabyrinthGame
 
         _diamondGoal = _diamonds.Count;
         _collected = 0;
+        _wasNearLockedExit = false;
         _position = CellToWorld(_start);
         _yaw = 0;
         _revision++;

@@ -34,8 +34,14 @@ public class SilkGlWindow : IDisposable
     public LabyrinthGame Game { get; } = new();
     public SpaceDemoModel Space { get; } = new();
     public GameSceneMode SceneMode { get; private set; } = GameSceneMode.Labyrinth;
+    private readonly LabyrinthSoundPlayer _soundPlayer = new();
     private readonly object _lock = new();
     private volatile bool _isClosingRequested = false;
+
+    public SilkGlWindow()
+    {
+        Game.SoundRequested += _soundPlayer.Play;
+    }
 
     private int _frameCount;
     private readonly Stopwatch _fpsStopwatch = new();
@@ -521,6 +527,8 @@ public class SilkGlWindow : IDisposable
 
     public void Dispose()
     {
+        Game.SoundRequested -= _soundPlayer.Play;
+        _soundPlayer.Dispose();
         Stop();
         GC.SuppressFinalize(this);
     }

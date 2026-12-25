@@ -50,6 +50,7 @@
 
 		<!-- Raw Assets -->
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+		<MauiAsset Include="..\Audio\*.mp3" Link="Audio\%(Filename)%(Extension)" LogicalName="Audio\%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>
