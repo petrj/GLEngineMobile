@@ -27,8 +27,8 @@ public sealed class LabyrinthGame
     private const float AlienMinSpacing = TileSize * 1.6f;
     private const float AlienSoundHearDistance = TileSize * 11.0f;
     private const float AlienSoundCooldownSeconds = 0.65f;
-    private const int AlienCellsPerExtraSlot = 18;
-    private const int MaxAliens = 7;
+    private const int AlienCellsPerExtraSlot = 9;
+    private const int MaxAliens = 14;
 
     private enum AlienPhase
     {
@@ -354,7 +354,7 @@ public sealed class LabyrinthGame
                 if (_openCells[x, z])
                     openCellCount++;
 
-        var alienCount = Math.Clamp(1 + openCellCount / AlienCellsPerExtraSlot, 1, MaxAliens);
+        var alienCount = Math.Clamp(1 + openCellCount / AlienCellsPerExtraSlot, 2, MaxAliens);
         _aliens.Clear();
         for (var i = 0; i < alienCount; i++)
             _aliens.Add(new AlienEntity());
@@ -369,7 +369,7 @@ public sealed class LabyrinthGame
         {
             var alien = _aliens[i];
             alien.Phase = AlienPhase.Hidden;
-            var stagger = i * 2.2f;
+            var stagger = Math.Min(i * 1.1f, 12.0f);
             var delay = NextRange(firstMinDelay + stagger, firstMaxDelay + stagger);
             alien.PhaseDuration = delay;
             alien.Timer = delay;
