@@ -200,6 +200,26 @@
                                            TextColor="#94A3B8" />
                                 </VerticalStackLayout>
                             </Grid>
+
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <CheckBox x:Name="StartFromBeginningCheckBox"
+                                          Grid.Column="0"
+                                          IsChecked="False"
+                                          Color="#22D3EE"
+                                          VerticalOptions="Center"
+                                          SemanticProperties.Description="Start the labyrinth from level 1 instead of resuming saved progress" />
+                                <VerticalStackLayout Grid.Column="1"
+                                                     Spacing="2"
+                                                     VerticalOptions="Center">
+                                    <Label Text="Start from beginning"
+                                           FontSize="14"
+                                           FontAttributes="Bold"
+                                           TextColor="#E2E8F0" />
+                                    <Label x:Name="SavedLevelLabel"
+                                           FontSize="11"
+                                           TextColor="#94A3B8" />
+                                </VerticalStackLayout>
+                            </Grid>
                         </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>

@@ -93,6 +93,7 @@ public sealed class LabyrinthGame
     private bool _wasNearLockedExit;
 
     public event Action<LabyrinthSoundEvent>? SoundRequested;
+    public event Action<int>? LevelCompleted;
 
     public int Level { get { lock (_sync) return _level; } }
     public int Collected { get { lock (_sync) return _collected; } }
@@ -267,6 +268,15 @@ public sealed class LabyrinthGame
         }
     }
 
+    public void StartAtLevel(int level)
+    {
+        lock (_sync)
+        {
+            _level = Math.Max(1, level);
+            GenerateLevel();
+        }
+    }
+
     public bool IsNearExit()
     {
         lock (_sync)
@@ -279,7 +289,7 @@ public sealed class LabyrinthGame
     private void TryMove(Vector2 delta)
     {
         LabyrinthSoundEvent? soundEvent = null;
-        var levelCompleted = false;
+        int? completedLevel = null;
 
         lock (_sync)
         {
@@ -318,14 +328,17 @@ public sealed class LabyrinthGame
                 {
                     _level++;
                     GenerateLevel();
-                    levelCompleted = true;
+                    completedLevel = _level;
                 }
             }
         }
 
+        if (completedLevel.HasValue)
+            LevelCompleted?.Invoke(completedLevel.Value);
+
         if (soundEvent.HasValue)
             SoundRequested?.Invoke(soundEvent.Value);
-        if (levelCompleted)
+        if (completedLevel.HasValue)
             SoundRequested?.Invoke(LabyrinthSoundEvent.LevelComplete);
     }
 

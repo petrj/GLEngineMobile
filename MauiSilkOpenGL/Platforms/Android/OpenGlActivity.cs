@@ -74,6 +74,8 @@ public class OpenGlActivity : AndroidActivity
         _game.SoundRequested += _soundPlayer.Play;
         var requestedMode = Intent?.GetIntExtra("sceneMode", (int)GameSceneMode.Labyrinth) ?? (int)GameSceneMode.Labyrinth;
         _sceneMode = Enum.IsDefined(typeof(GameSceneMode), requestedMode) ? (GameSceneMode)requestedMode : GameSceneMode.Labyrinth;
+        _game.LevelCompleted += OnLevelCompleted;
+        _game.StartAtLevel(Intent?.GetIntExtra("startLevel", 1) ?? 1);
 
         _glSurfaceView = new GLSurfaceView(this)
         {
@@ -670,6 +672,9 @@ public class OpenGlActivity : AndroidActivity
         _objectiveLabel.Text = $"Level {_lastLevel}  |  {_lastCollected}/{_game.DiamondGoal}  |  {objective}";
     }
 
+    private static void OnLevelCompleted(int nextLevel) =>
+        GameProgressStore.SaveLevel(nextLevel);
+
     protected override void OnResume()
     {
         base.OnResume();
@@ -690,6 +695,7 @@ public class OpenGlActivity : AndroidActivity
 
     protected override void OnDestroy()
     {
+        _game.LevelCompleted -= OnLevelCompleted;
         _game.SoundRequested -= _soundPlayer.Play;
         _soundPlayer.Dispose();
         base.OnDestroy();

@@ -18,6 +18,24 @@
       "project": "${workspaceFolder}/MauiSilkOpenGL/MauiSilkOpenGL.csproj",
       "configuration": "Debug",
       "targetFramework": "net11.0-windows10.0.19041.0"
+    },
+    {
+      "name": "MAUI: Android (Release)",
+      "type": "maui",
+      "request": "launch",
+      "preLaunchTask": "maui: Build",
+      "project": "${workspaceFolder}/MauiSilkOpenGL/MauiSilkOpenGL.csproj",
+      "configuration": "Release",
+      "targetFramework": "net11.0-android"
+    },
+    {
+      "name": "MAUI: Windows (Release)",
+      "type": "maui",
+      "request": "launch",
+      "preLaunchTask": "maui: Build",
+      "project": "${workspaceFolder}/MauiSilkOpenGL/MauiSilkOpenGL.csproj",
+      "configuration": "Release",
+      "targetFramework": "net11.0-windows10.0.19041.0"
     }
   ]
 }
