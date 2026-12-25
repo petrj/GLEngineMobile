@@ -59,7 +59,7 @@ internal static class LabyrinthMesh
     }
 
     private static string GetWallTexture((int X, int Z) cell) =>
-        $"labWall{Math.Abs(cell.X * 17 + cell.Z * 31) % 6}.jpg";
+        $"labWall{Math.Abs(cell.X * 17 + cell.Z * 31) % 30}.jpg";
 
     private static bool IsOpen(HashSet<(int X, int Z)> openCells, int x, int z) =>
         openCells.Contains((x, z));
