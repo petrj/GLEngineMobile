@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MauiSilkOpenGL.SplashPage"
+             Shell.NavBarIsVisible="False"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="#0B1120">
+
+    <Grid x:Name="RootGrid">
+        <Grid.GestureRecognizers>
+            <TapGestureRecognizer Tapped="OnSplashTapped" />
+        </Grid.GestureRecognizers>
+
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#060A12" Offset="0.0" />
+                <GradientStop Color="#0B1120" Offset="0.52" />
+                <GradientStop Color="#0C1E2E" Offset="1.0" />
+            </LinearGradientBrush>
+        </Grid.Background>
+
+        <!-- Subtle sci-fi framing rings behind the emblem -->
+        <Ellipse WidthRequest="420" HeightRequest="420"
+                 HorizontalOptions="Center" VerticalOptions="Center"
+                 Stroke="#22D3EE" StrokeThickness="1" Opacity="0.10" />
+        <Ellipse WidthRequest="310" HeightRequest="310"
+                 HorizontalOptions="Center" VerticalOptions="Center"
+                 Stroke="#2DD4BF" StrokeThickness="1" Opacity="0.16" />
+
+        <!-- Main splash content -->
+        <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="14" Padding="24">
+            <Image x:Name="LogoImage"
+                   Source="splash_logo.png"
+                   WidthRequest="228"
+                   HeightRequest="228"
+                   HorizontalOptions="Center"
+                   Opacity="0"
+                   Scale="0.90" />
+
+            <VerticalStackLayout x:Name="TitleGroup" Spacing="6" HorizontalOptions="Center" Opacity="0" TranslationY="12">
+                <Label Text="GL ENGINE"
+                       FontSize="32"
+                       FontAttributes="Bold"
+                       CharacterSpacing="4"
+                       HorizontalTextAlignment="Center"
+                       TextColor="#F8FAFC" />
+                <Label Text="LABYRINTH  •  SPACEDEMO"
+                       FontSize="13"
+                       FontAttributes="Bold"
+                       CharacterSpacing="2.2"
+                       HorizontalTextAlignment="Center"
+                       TextColor="#67E8F9" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="8" Margin="0,24,0,0" HorizontalOptions="Center">
+                <Border WidthRequest="240"
+                        HeightRequest="6"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 3"
+                        BackgroundColor="#1E293B"
+                        HorizontalOptions="Center">
+                    <BoxView x:Name="ProgressFill"
+                             WidthRequest="0"
+                             HeightRequest="6"
+                             HorizontalOptions="Start"
+                             CornerRadius="3">
+                        <BoxView.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#0284C7" Offset="0.0" />
+                                <GradientStop Color="#22D3EE" Offset="0.6" />
+                                <GradientStop Color="#2DD4BF" Offset="1.0" />
+                            </LinearGradientBrush>
+                        </BoxView.Background>
+                    </BoxView>
+                </Border>
+                <Label x:Name="StatusText"
+                       Text="Initializing OpenGL Engine..."
+                       FontSize="12"
+                       HorizontalTextAlignment="Center"
+                       TextColor="#94A3B8" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+
+        <Label Text="Tap anywhere to skip"
+               FontSize="11"
+               HorizontalOptions="Center"
+               VerticalOptions="End"
+               Margin="0,0,0,28"
+               TextColor="#475569" />
+    </Grid>
+</ContentPage>

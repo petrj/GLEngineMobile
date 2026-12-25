@@ -160,69 +160,86 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
             }
         }
 
-        if (snapshot.Alien is { } alien)
+        if (snapshot.Aliens.Length > 0)
         {
             var elapsed = (float)elapsedSeconds;
-            var bob = MathF.Sin(elapsed * 2.6f) * 0.03f * Math.Min(alien.ScaleXZ, 1f);
-            var isTransitioning = alien.BeamIntensity > 0.01f;
-            var flicker = isTransitioning
-                ? Math.Clamp(0.62f + 0.38f * MathF.Sin(elapsed * 46f) * MathF.Cos(elapsed * 29f), 0.22f, 1f)
-                : 1f;
-            var alienAlpha = Math.Clamp(alien.Alpha * flicker, 0f, 1f);
+            var hasBeam = false;
 
-            if (isTransitioning || alienAlpha < 0.999f)
-            {
-                _gl.Enable(EnableCap.Blend);
-                _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
-            }
-
-            var alienModel = Matrix4x4.CreateScale(alien.ScaleXZ, alien.ScaleY, alien.ScaleXZ)
-                * Matrix4x4.CreateRotationY(alien.Yaw)
-                * Matrix4x4.CreateTranslation(alien.Position.X, alien.HeightOffset + bob, alien.Position.Y);
             _gl.BindVertexArray(_alienVao);
             _gl.Uniform1(_useTextureLocation, 0);
-            _gl.Uniform1(_alphaLocation, alienAlpha);
-            _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&alienModel);
-            _gl.DrawArrays(PrimitiveType.Triangles, 0, _alienVertexCount);
+            _gl.Enable(EnableCap.Blend);
+            _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
 
-            if (isTransitioning)
+            foreach (var alien in snapshot.Aliens)
+            {
+                var phase = alien.Position.X * 1.7f + alien.Position.Y * 2.3f;
+                var bob = MathF.Sin(elapsed * 2.6f + phase) * 0.03f * Math.Min(alien.ScaleXZ, 1f);
+                var isTransitioning = alien.BeamIntensity > 0.01f;
+                if (isTransitioning)
+                    hasBeam = true;
+
+                var flicker = isTransitioning
+                    ? Math.Clamp(0.62f + 0.38f * MathF.Sin(elapsed * 46f + phase) * MathF.Cos(elapsed * 29f + phase), 0.22f, 1f)
+                    : 1f;
+                var alienAlpha = Math.Clamp(alien.Alpha * flicker, 0f, 1f);
+
+                var alienModel = Matrix4x4.CreateScale(alien.ScaleXZ, alien.ScaleY, alien.ScaleXZ)
+                    * Matrix4x4.CreateRotationY(alien.Yaw)
+                    * Matrix4x4.CreateTranslation(alien.Position.X, alien.HeightOffset + bob, alien.Position.Y);
+                _gl.Uniform1(_alphaLocation, alienAlpha);
+                _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&alienModel);
+                _gl.DrawArrays(PrimitiveType.Triangles, 0, _alienVertexCount);
+            }
+
+            if (hasBeam)
             {
                 _gl.DepthMask(false);
                 _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.One);
 
-                var beamScaleXZ = 0.72f + 0.45f * alien.BeamIntensity;
-                var beamModel = Matrix4x4.CreateScale(beamScaleXZ, 1f, beamScaleXZ)
-                    * Matrix4x4.CreateRotationY(elapsed * 2.2f)
-                    * Matrix4x4.CreateTranslation(alien.Position.X, 0f, alien.Position.Y);
                 _gl.BindVertexArray(_beamVao);
-                _gl.Uniform1(_alphaLocation, alien.BeamIntensity * 0.34f);
-                _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&beamModel);
-                _gl.DrawArrays(PrimitiveType.Triangles, 0, _beamVertexCount);
+                foreach (var alien in snapshot.Aliens)
+                {
+                    if (alien.BeamIntensity <= 0.01f)
+                        continue;
+
+                    var beamScaleXZ = 0.72f + 0.45f * alien.BeamIntensity;
+                    var beamModel = Matrix4x4.CreateScale(beamScaleXZ, 1f, beamScaleXZ)
+                        * Matrix4x4.CreateRotationY(elapsed * 2.2f + alien.Position.X)
+                        * Matrix4x4.CreateTranslation(alien.Position.X, 0f, alien.Position.Y);
+                    _gl.Uniform1(_alphaLocation, alien.BeamIntensity * 0.34f);
+                    _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&beamModel);
+                    _gl.DrawArrays(PrimitiveType.Triangles, 0, _beamVertexCount);
+                }
 
                 _gl.BindVertexArray(_ringVao);
-                var sweep = alien.IsAppearing ? alien.EffectProgress : 1f - alien.EffectProgress;
-                var y1 = 0.08f + sweep * 1.92f;
-                var y2 = 2.00f - sweep * 1.92f;
-                var rScale1 = 0.80f + 0.40f * alien.BeamIntensity;
-                var rScale2 = 1.05f + 0.28f * alien.BeamIntensity;
-                _gl.Uniform1(_alphaLocation, alien.BeamIntensity * 0.85f);
+                foreach (var alien in snapshot.Aliens)
+                {
+                    if (alien.BeamIntensity <= 0.01f)
+                        continue;
 
-                var ring1 = Matrix4x4.CreateScale(rScale1, 1f, rScale1)
-                    * Matrix4x4.CreateTranslation(alien.Position.X, y1, alien.Position.Y);
-                _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&ring1);
-                _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
+                    var sweep = alien.IsAppearing ? alien.EffectProgress : 1f - alien.EffectProgress;
+                    var y1 = 0.08f + sweep * 1.92f;
+                    var y2 = 2.00f - sweep * 1.92f;
+                    var rScale1 = 0.80f + 0.40f * alien.BeamIntensity;
+                    var rScale2 = 1.05f + 0.28f * alien.BeamIntensity;
+                    _gl.Uniform1(_alphaLocation, alien.BeamIntensity * 0.85f);
 
-                var ring2 = Matrix4x4.CreateScale(rScale2, 1f, rScale2)
-                    * Matrix4x4.CreateTranslation(alien.Position.X, y2, alien.Position.Y);
-                _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&ring2);
-                _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
+                    var ring1 = Matrix4x4.CreateScale(rScale1, 1f, rScale1)
+                        * Matrix4x4.CreateTranslation(alien.Position.X, y1, alien.Position.Y);
+                    _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&ring1);
+                    _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
+
+                    var ring2 = Matrix4x4.CreateScale(rScale2, 1f, rScale2)
+                        * Matrix4x4.CreateTranslation(alien.Position.X, y2, alien.Position.Y);
+                    _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&ring2);
+                    _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
+                }
 
                 _gl.DepthMask(true);
                 _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
             }
 
-            if (isTransitioning || alienAlpha < 0.999f)
-                _gl.Disable(EnableCap.Blend);
+            _gl.Disable(EnableCap.Blend);
             _gl.Uniform1(_alphaLocation, 1f);
         }
 

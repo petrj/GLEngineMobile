@@ -213,22 +213,10 @@ void main() {
             }
         }
 
-        if (_alienVertices != null && snapshot.Alien is { } alien)
+        if (_alienVertices != null && snapshot.Aliens.Length > 0)
         {
             var elapsed = (float)elapsedSeconds;
-            var bob = MathF.Sin(elapsed * 2.6f) * 0.03f * Math.Min(alien.ScaleXZ, 1f);
-            var yawDeg = alien.Yaw * (180f / MathF.PI);
-            var isTransitioning = alien.BeamIntensity > 0.01f;
-            var flicker = isTransitioning
-                ? Math.Clamp(0.62f + 0.38f * MathF.Sin(elapsed * 46f) * MathF.Cos(elapsed * 29f), 0.22f, 1f)
-                : 1f;
-            var alienAlpha = Math.Clamp(alien.Alpha * flicker, 0f, 1f);
-
-            if (isTransitioning || alienAlpha < 0.999f)
-            {
-                GLES20.GlEnable(GLES20.GlBlend);
-                GLES20.GlBlendFunc(GLES20.GlSrcAlpha, GLES20.GlOneMinusSrcAlpha);
-            }
+            var hasBeam = false;
 
             _alienVertices.Position(0);
             GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, _alienVertices);
@@ -237,35 +225,59 @@ void main() {
             _alienVertices.Position(5);
             GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, _alienVertices);
             GLES20.GlUniform1i(_useTextureLocation, 0);
-            GLES20.GlUniform1f(_alphaLocation, alienAlpha);
-            Matrix.SetIdentityM(_model, 0);
-            Matrix.TranslateM(_model, 0, alien.Position.X, alien.HeightOffset + bob, alien.Position.Y);
-            Matrix.RotateM(_model, 0, yawDeg, 0f, 1f, 0f);
-            Matrix.ScaleM(_model, 0, alien.ScaleXZ, alien.ScaleY, alien.ScaleXZ);
-            Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
-            GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
-            GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _alienVertexCount);
+            GLES20.GlEnable(GLES20.GlBlend);
+            GLES20.GlBlendFunc(GLES20.GlSrcAlpha, GLES20.GlOneMinusSrcAlpha);
 
-            if (isTransitioning && _beamVertices != null && _ringVertices != null)
+            foreach (var alien in snapshot.Aliens)
+            {
+                var phase = alien.Position.X * 1.7f + alien.Position.Y * 2.3f;
+                var bob = MathF.Sin(elapsed * 2.6f + phase) * 0.03f * Math.Min(alien.ScaleXZ, 1f);
+                var yawDeg = alien.Yaw * (180f / MathF.PI);
+                var isTransitioning = alien.BeamIntensity > 0.01f;
+                if (isTransitioning)
+                    hasBeam = true;
+
+                var flicker = isTransitioning
+                    ? Math.Clamp(0.62f + 0.38f * MathF.Sin(elapsed * 46f + phase) * MathF.Cos(elapsed * 29f + phase), 0.22f, 1f)
+                    : 1f;
+                var alienAlpha = Math.Clamp(alien.Alpha * flicker, 0f, 1f);
+
+                GLES20.GlUniform1f(_alphaLocation, alienAlpha);
+                Matrix.SetIdentityM(_model, 0);
+                Matrix.TranslateM(_model, 0, alien.Position.X, alien.HeightOffset + bob, alien.Position.Y);
+                Matrix.RotateM(_model, 0, yawDeg, 0f, 1f, 0f);
+                Matrix.ScaleM(_model, 0, alien.ScaleXZ, alien.ScaleY, alien.ScaleXZ);
+                Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
+                GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
+                GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _alienVertexCount);
+            }
+
+            if (hasBeam && _beamVertices != null && _ringVertices != null)
             {
                 GLES20.GlDepthMask(false);
                 GLES20.GlBlendFunc(GLES20.GlSrcAlpha, GLES20.GlOne);
 
-                var beamScaleXZ = 0.72f + 0.45f * alien.BeamIntensity;
                 _beamVertices.Position(0);
                 GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, _beamVertices);
                 _beamVertices.Position(3);
                 GLES20.GlVertexAttribPointer(_textureCoordinateLocation, 2, GLES20.GlFloat, false, stride, _beamVertices);
                 _beamVertices.Position(5);
                 GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, _beamVertices);
-                GLES20.GlUniform1f(_alphaLocation, alien.BeamIntensity * 0.34f);
-                Matrix.SetIdentityM(_model, 0);
-                Matrix.TranslateM(_model, 0, alien.Position.X, 0f, alien.Position.Y);
-                Matrix.RotateM(_model, 0, elapsed * 126f, 0f, 1f, 0f);
-                Matrix.ScaleM(_model, 0, beamScaleXZ, 1f, beamScaleXZ);
-                Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
-                GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
-                GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _beamVertexCount);
+                foreach (var alien in snapshot.Aliens)
+                {
+                    if (alien.BeamIntensity <= 0.01f)
+                        continue;
+
+                    var beamScaleXZ = 0.72f + 0.45f * alien.BeamIntensity;
+                    GLES20.GlUniform1f(_alphaLocation, alien.BeamIntensity * 0.34f);
+                    Matrix.SetIdentityM(_model, 0);
+                    Matrix.TranslateM(_model, 0, alien.Position.X, 0f, alien.Position.Y);
+                    Matrix.RotateM(_model, 0, elapsed * 126f + alien.Position.X * 57f, 0f, 1f, 0f);
+                    Matrix.ScaleM(_model, 0, beamScaleXZ, 1f, beamScaleXZ);
+                    Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
+                    GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
+                    GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _beamVertexCount);
+                }
 
                 _ringVertices.Position(0);
                 GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, _ringVertices);
@@ -273,34 +285,38 @@ void main() {
                 GLES20.GlVertexAttribPointer(_textureCoordinateLocation, 2, GLES20.GlFloat, false, stride, _ringVertices);
                 _ringVertices.Position(5);
                 GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, _ringVertices);
-                GLES20.GlUniform1f(_alphaLocation, alien.BeamIntensity * 0.85f);
+                foreach (var alien in snapshot.Aliens)
+                {
+                    if (alien.BeamIntensity <= 0.01f)
+                        continue;
 
-                var sweep = alien.IsAppearing ? alien.EffectProgress : 1f - alien.EffectProgress;
-                var y1 = 0.08f + sweep * 1.92f;
-                var y2 = 2.00f - sweep * 1.92f;
-                var rScale1 = 0.80f + 0.40f * alien.BeamIntensity;
-                var rScale2 = 1.05f + 0.28f * alien.BeamIntensity;
+                    GLES20.GlUniform1f(_alphaLocation, alien.BeamIntensity * 0.85f);
+                    var sweep = alien.IsAppearing ? alien.EffectProgress : 1f - alien.EffectProgress;
+                    var y1 = 0.08f + sweep * 1.92f;
+                    var y2 = 2.00f - sweep * 1.92f;
+                    var rScale1 = 0.80f + 0.40f * alien.BeamIntensity;
+                    var rScale2 = 1.05f + 0.28f * alien.BeamIntensity;
 
-                Matrix.SetIdentityM(_model, 0);
-                Matrix.TranslateM(_model, 0, alien.Position.X, y1, alien.Position.Y);
-                Matrix.ScaleM(_model, 0, rScale1, 1f, rScale1);
-                Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
-                GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
-                GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _ringVertexCount);
+                    Matrix.SetIdentityM(_model, 0);
+                    Matrix.TranslateM(_model, 0, alien.Position.X, y1, alien.Position.Y);
+                    Matrix.ScaleM(_model, 0, rScale1, 1f, rScale1);
+                    Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
+                    GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
+                    GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _ringVertexCount);
 
-                Matrix.SetIdentityM(_model, 0);
-                Matrix.TranslateM(_model, 0, alien.Position.X, y2, alien.Position.Y);
-                Matrix.ScaleM(_model, 0, rScale2, 1f, rScale2);
-                Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
-                GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
-                GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _ringVertexCount);
+                    Matrix.SetIdentityM(_model, 0);
+                    Matrix.TranslateM(_model, 0, alien.Position.X, y2, alien.Position.Y);
+                    Matrix.ScaleM(_model, 0, rScale2, 1f, rScale2);
+                    Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
+                    GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
+                    GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _ringVertexCount);
+                }
 
                 GLES20.GlDepthMask(true);
                 GLES20.GlBlendFunc(GLES20.GlSrcAlpha, GLES20.GlOneMinusSrcAlpha);
             }
 
-            if (isTransitioning || alienAlpha < 0.999f)
-                GLES20.GlDisable(GLES20.GlBlend);
+            GLES20.GlDisable(GLES20.GlBlend);
             GLES20.GlUniform1f(_alphaLocation, 1f);
         }
 
