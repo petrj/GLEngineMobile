@@ -10,7 +10,6 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
-        _glWindow.StatsUpdated += OnStatsUpdated;
         _glWindow.RunningStateChanged += OnRunningStateChanged;
 #if DEBUG
         SpaceDemoBtn.IsVisible = true;
@@ -44,24 +43,15 @@ public partial class MainPage : ContentPage
 #endif
     }
 
-    private void OnStatsUpdated(WindowStats stats)
-    {
-        FpsLabel.Text = $"{stats.Fps:F1} FPS";
-        ResolutionLabel.Text = $"{stats.Width} x {stats.Height} px";
-    }
-
     private void OnRunningStateChanged(bool isRunning)
     {
         LaunchBtn.IsEnabled = !isRunning;
+        Grid.SetColumnSpan(LaunchBtn, isRunning ? 1 : 2);
+        StopBtn.IsVisible = isRunning;
         StopBtn.IsEnabled = isRunning;
 #if DEBUG
         SpaceDemoBtn.IsEnabled = !isRunning;
 #endif
-        if (!isRunning)
-        {
-            FpsLabel.Text = "-- FPS";
-            ResolutionLabel.Text = "-- x --";
-        }
     }
 
     protected override void OnDisappearing()

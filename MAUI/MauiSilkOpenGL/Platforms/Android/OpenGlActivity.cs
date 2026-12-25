@@ -37,6 +37,8 @@ public class OpenGlActivity : AndroidActivity
     private double _lastControlTime;
     private TouchControlAction _activeControls = TouchControlAction.None;
     private readonly Dictionary<TouchControlAction, global::Android.Widget.Button> _controlButtons = new();
+    private readonly Dictionary<int, TouchControlAction> _leftPointerActions = new();
+    private readonly Dictionary<int, TouchControlAction> _rightPointerActions = new();
     private int _lastLevel = -1;
     private int _lastCollected = -1;
     private bool _lastExitUnlocked;
@@ -220,21 +222,28 @@ public class OpenGlActivity : AndroidActivity
     private void AddMovementControls(FrameLayout rootLayout, int headerBasePadH, int headerBasePadV)
     {
         var buttonSize = Dp(62);
-        var gap = Dp(12);
-        var sideMargin = Dp(20);
-        var bottomMargin = Dp(20);
+        var gap = Dp(4);
+        var sideMargin = Dp(14);
+        var bottomMargin = Dp(14);
 
         // Left thumb cluster (bottom-left): Forward above Backward
         var leftCluster = new LinearLayout(this)
         {
             Orientation = Orientation.Vertical
         };
+        var forwardButton = CreateHoldButton("\u25B2", TouchControlAction.Forward);
+        var backwardButton = CreateHoldButton("\u25BC", TouchControlAction.Backward);
         leftCluster.AddView(
-            CreateHoldButton("\u25B2", TouchControlAction.Forward),
+            forwardButton,
             new LinearLayout.LayoutParams(buttonSize, buttonSize) { BottomMargin = gap });
         leftCluster.AddView(
-            CreateHoldButton("\u25BC", TouchControlAction.Backward),
+            backwardButton,
             new LinearLayout.LayoutParams(buttonSize, buttonSize));
+        AttachSlideTouchHandler(
+            leftCluster,
+            _leftPointerActions,
+            (forwardButton, TouchControlAction.Forward),
+            (backwardButton, TouchControlAction.Backward));
 
         var leftParams = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WrapContent,
@@ -251,12 +260,19 @@ public class OpenGlActivity : AndroidActivity
         {
             Orientation = Orientation.Horizontal
         };
+        var leftButton = CreateHoldButton("\u25C0", TouchControlAction.Left);
+        var rightButton = CreateHoldButton("\u25B6", TouchControlAction.Right);
         rightCluster.AddView(
-            CreateHoldButton("\u25C0", TouchControlAction.Left),
+            leftButton,
             new LinearLayout.LayoutParams(buttonSize, buttonSize) { RightMargin = gap });
         rightCluster.AddView(
-            CreateHoldButton("\u25B6", TouchControlAction.Right),
+            rightButton,
             new LinearLayout.LayoutParams(buttonSize, buttonSize));
+        AttachSlideTouchHandler(
+            rightCluster,
+            _rightPointerActions,
+            (leftButton, TouchControlAction.Left),
+            (rightButton, TouchControlAction.Right));
 
         var rightParams = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WrapContent,
@@ -285,20 +301,13 @@ public class OpenGlActivity : AndroidActivity
         }
     }
 
-    private global::Android.Widget.Button CreateHoldButton(string label, TouchControlAction action)
+    private void AttachSlideTouchHandler(
+        LinearLayout cluster,
+        Dictionary<int, TouchControlAction> pointerActions,
+        params (global::Android.Widget.Button Button, TouchControlAction Action)[] buttons)
     {
-        var button = new global::Android.Widget.Button(this)
-        {
-            Text = label,
-            TextSize = 22,
-            Background = CreateButtonBackground(pressed: false)
-        };
-        button.SetTextColor(global::Android.Graphics.Color.White);
-        button.SetPadding(0, 0, 0, 0);
-        button.SetAllCaps(false);
-        button.Elevation = Dp(4);
-
-        button.Touch += (_, e) =>
+        var isVertical = cluster.Orientation == Orientation.Vertical;
+        cluster.Touch += (_, e) =>
         {
             var motion = e.Event;
             if (motion == null)
@@ -308,19 +317,118 @@ public class OpenGlActivity : AndroidActivity
             {
                 case MotionEventActions.Down:
                 case MotionEventActions.PointerDown:
-                    _activeControls |= action;
-                    button.Background = CreateButtonBackground(pressed: true);
+                {
+                    var index = motion.ActionIndex;
+                    var pointerId = motion.GetPointerId(index);
+                    var hit = HitTestClusterButton(motion.GetX(index), motion.GetY(index), isVertical, buttons);
+                    if (hit != TouchControlAction.None)
+                        pointerActions[pointerId] = hit;
                     break;
+                }
+                case MotionEventActions.Move:
+                {
+                    for (var i = 0; i < motion.PointerCount; i++)
+                    {
+                        var pointerId = motion.GetPointerId(i);
+                        var hit = HitTestClusterButton(motion.GetX(i), motion.GetY(i), isVertical, buttons);
+                        if (hit != TouchControlAction.None)
+                            pointerActions[pointerId] = hit;
+                        else
+                            pointerActions.Remove(pointerId);
+                    }
+                    break;
+                }
                 case MotionEventActions.Up:
                 case MotionEventActions.PointerUp:
-                case MotionEventActions.Cancel:
-                    _activeControls &= ~action;
-                    button.Background = CreateButtonBackground(pressed: false);
+                {
+                    var pointerId = motion.GetPointerId(motion.ActionIndex);
+                    pointerActions.Remove(pointerId);
                     break;
+                }
+                case MotionEventActions.Cancel:
+                {
+                    pointerActions.Clear();
+                    break;
+                }
             }
 
+            UpdateActiveControls();
             e.Handled = true;
         };
+    }
+
+    private static TouchControlAction HitTestClusterButton(
+        float x,
+        float y,
+        bool isVertical,
+        (global::Android.Widget.Button Button, TouchControlAction Action)[] buttons)
+    {
+        if (buttons.Length == 0)
+            return TouchControlAction.None;
+
+        var first = buttons[0].Button;
+        var last = buttons[^1].Button;
+        var boundsLeft = first.Left;
+        var boundsTop = first.Top;
+        var boundsRight = last.Right;
+        var boundsBottom = last.Bottom;
+
+        if (x < boundsLeft || x > boundsRight || y < boundsTop || y > boundsBottom)
+            return TouchControlAction.None;
+
+        // Assign coordinates (including the narrow gap between buttons) to the nearest button
+        var bestAction = TouchControlAction.None;
+        var bestDistance = float.MaxValue;
+        foreach (var (button, action) in buttons)
+        {
+            var center = isVertical
+                ? (button.Top + button.Bottom) * 0.5f
+                : (button.Left + button.Right) * 0.5f;
+            var distance = MathF.Abs((isVertical ? y : x) - center);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                bestAction = action;
+            }
+        }
+
+        return bestAction;
+    }
+
+    private void UpdateActiveControls()
+    {
+        var next = TouchControlAction.None;
+        foreach (var action in _leftPointerActions.Values)
+            next |= action;
+        foreach (var action in _rightPointerActions.Values)
+            next |= action;
+
+        var changed = next ^ _activeControls;
+        _activeControls = next;
+        if (changed == TouchControlAction.None)
+            return;
+
+        foreach (var (action, button) in _controlButtons)
+        {
+            if ((changed & action) != 0)
+                button.Background = CreateButtonBackground(pressed: (next & action) != 0);
+        }
+    }
+
+    private global::Android.Widget.Button CreateHoldButton(string label, TouchControlAction action)
+    {
+        var button = new global::Android.Widget.Button(this)
+        {
+            Text = label,
+            TextSize = 22,
+            Background = CreateButtonBackground(pressed: false),
+            Clickable = false,
+            Focusable = false
+        };
+        button.SetTextColor(global::Android.Graphics.Color.White);
+        button.SetPadding(0, 0, 0, 0);
+        button.SetAllCaps(false);
+        button.Elevation = Dp(4);
 
         _controlButtons[action] = button;
         return button;
@@ -382,6 +490,8 @@ public class OpenGlActivity : AndroidActivity
 
     private void ResetControls()
     {
+        _leftPointerActions.Clear();
+        _rightPointerActions.Clear();
         _activeControls = TouchControlAction.None;
         foreach (var button in _controlButtons.Values)
             button.Background = CreateButtonBackground(pressed: false);

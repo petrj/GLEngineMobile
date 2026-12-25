@@ -177,12 +177,13 @@ internal static class LabyrinthMesh
     private static void AddDiamond(MeshBuilder builder, Vector3 center)
     {
         const int sides = 8;
-        const float tableRadius = 0.20f;
-        const float girdleRadius = 0.36f;
-        const float tableOffsetY = 0.20f;
-        const float girdleTopOffsetY = 0.07f;
-        const float girdleBottomOffsetY = 0.02f;
-        const float culetOffsetY = -0.34f;
+        const float scale = 0.62f;
+        const float tableRadius = 0.20f * scale;
+        const float girdleRadius = 0.36f * scale;
+        const float tableOffsetY = 0.20f * scale;
+        const float girdleTopOffsetY = 0.07f * scale;
+        const float girdleBottomOffsetY = 0.02f * scale;
+        const float culetOffsetY = -0.34f * scale;
 
         var tableCenter = center + new Vector3(0, tableOffsetY, 0);
         var culet = center + new Vector3(0, culetOffsetY, 0);

@@ -17,6 +17,7 @@ public sealed class LabyrinthGame
 {
     private const int MapSize = 41;
     private const float TileSize = 2.2f;
+    private const float PlayerRadius = 0.32f;
     private const float WalkSpeed = 2.4f;
     private const float AlienAppearDuration = 0.90f;
     private const float AlienDisappearDuration = 0.90f;
@@ -253,11 +254,13 @@ public sealed class LabyrinthGame
 
         lock (_sync)
         {
-            var candidate = _position + delta;
-            var cellX = (int)MathF.Round(candidate.X / TileSize);
-            var cellZ = (int)MathF.Round(candidate.Y / TileSize);
-            if (cellX >= 0 && cellZ >= 0 && cellX < MapSize && cellZ < MapSize && _openCells[cellX, cellZ])
-                _position = candidate;
+            var candidateX = new Vector2(_position.X + delta.X, _position.Y);
+            if (CanOccupyCore(candidateX))
+                _position = candidateX;
+
+            var candidateZ = new Vector2(_position.X, _position.Y + delta.Y);
+            if (CanOccupyCore(candidateZ))
+                _position = candidateZ;
 
             if (CheckAlienHitCore())
             {
@@ -295,6 +298,25 @@ public sealed class LabyrinthGame
             SoundRequested?.Invoke(soundEvent.Value);
         if (levelCompleted)
             SoundRequested?.Invoke(LabyrinthSoundEvent.LevelComplete);
+    }
+
+    private bool CanOccupyCore(Vector2 pos)
+    {
+        var minX = (int)MathF.Floor((pos.X - PlayerRadius) / TileSize + 0.5f);
+        var maxX = (int)MathF.Floor((pos.X + PlayerRadius) / TileSize + 0.5f);
+        var minZ = (int)MathF.Floor((pos.Y - PlayerRadius) / TileSize + 0.5f);
+        var maxZ = (int)MathF.Floor((pos.Y + PlayerRadius) / TileSize + 0.5f);
+
+        for (var x = minX; x <= maxX; x++)
+        {
+            for (var z = minZ; z <= maxZ; z++)
+            {
+                if (x < 0 || z < 0 || x >= MapSize || z >= MapSize || !_openCells[x, z])
+                    return false;
+            }
+        }
+
+        return true;
     }
 
     private bool IsNearExitCore()
