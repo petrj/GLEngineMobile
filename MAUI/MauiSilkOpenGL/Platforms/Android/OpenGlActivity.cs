@@ -7,6 +7,7 @@ using Android.Graphics;
 using Android.Graphics.Drawables;
 using Android.Opengl;
 using Android.OS;
+using Android.Runtime;
 using Android.Util;
 using Android.Views;
 using Android.Widget;
@@ -36,9 +37,15 @@ public class OpenGlActivity : AndroidActivity
     private readonly Stopwatch _controlClock = Stopwatch.StartNew();
     private double _lastControlTime;
     private TouchControlAction _activeControls = TouchControlAction.None;
+    private TouchControlAction _keyControls = TouchControlAction.None;
+    private TouchControlAction _hatControls = TouchControlAction.None;
+    private float _stickMove;
+    private float _stickTurn;
+    private float _stickStrafe;
     private readonly Dictionary<TouchControlAction, global::Android.Widget.Button> _controlButtons = new();
     private readonly Dictionary<int, TouchControlAction> _leftPointerActions = new();
     private readonly Dictionary<int, TouchControlAction> _rightPointerActions = new();
+    private readonly HashSet<Keycode> _heldKeys = new();
     private int _lastLevel = -1;
     private int _lastCollected = -1;
     private bool _lastExitUnlocked;
@@ -54,7 +61,9 @@ public class OpenGlActivity : AndroidActivity
         Forward = 1,
         Backward = 2,
         Left = 4,
-        Right = 8
+        Right = 8,
+        StrafeLeft = 16,
+        StrafeRight = 32
     }
 
     protected override void OnCreate(Bundle? savedInstanceState)
@@ -66,13 +75,18 @@ public class OpenGlActivity : AndroidActivity
         var requestedMode = Intent?.GetIntExtra("sceneMode", (int)GameSceneMode.Labyrinth) ?? (int)GameSceneMode.Labyrinth;
         _sceneMode = Enum.IsDefined(typeof(GameSceneMode), requestedMode) ? (GameSceneMode)requestedMode : GameSceneMode.Labyrinth;
 
-        _glSurfaceView = new GLSurfaceView(this);
+        _glSurfaceView = new GLSurfaceView(this)
+        {
+            Focusable = true,
+            FocusableInTouchMode = true
+        };
         _glSurfaceView.SetEGLContextClientVersion(2);
         _glSurfaceView.SetRenderer(_sceneMode == GameSceneMode.SpaceDemo
             ? new SpaceDemoGlesRenderer(_space)
             : new LabyrinthGlesRenderer(_game));
         _glSurfaceView.RenderMode = Rendermode.Continuously;
         _glSurfaceView.Touch += OnSurfaceTouch;
+        _glSurfaceView.RequestFocus();
 
         var rootLayout = new FrameLayout(this);
         rootLayout.AddView(_glSurfaceView, new FrameLayout.LayoutParams(
@@ -133,7 +147,9 @@ public class OpenGlActivity : AndroidActivity
         {
             Text = "✕ Close",
             TextSize = 12,
-            Background = closeBackground
+            Background = closeBackground,
+            Focusable = false,
+            FocusableInTouchMode = false
         };
         closeButton.SetTextColor(global::Android.Graphics.Color.White);
         closeButton.SetAllCaps(false);
@@ -462,37 +478,146 @@ public class OpenGlActivity : AndroidActivity
         var dt = (float)Math.Clamp(now - _lastControlTime, 0.0, 0.1);
         _lastControlTime = now;
 
-        var controls = _activeControls;
-        if (controls == TouchControlAction.None || dt <= 0f)
+        if (dt <= 0f)
+            return;
+
+        var discrete = _activeControls | _keyControls | _hatControls;
+        var moveInput = Math.Clamp(
+            ((discrete & TouchControlAction.Forward) != 0 ? 1f : 0f) -
+            ((discrete & TouchControlAction.Backward) != 0 ? 1f : 0f) +
+            _stickMove, -1f, 1f);
+        var turnInput = Math.Clamp(
+            ((discrete & TouchControlAction.Right) != 0 ? 1f : 0f) -
+            ((discrete & TouchControlAction.Left) != 0 ? 1f : 0f) +
+            _stickTurn, -1f, 1f);
+        var strafeInput = Math.Clamp(
+            ((discrete & TouchControlAction.StrafeRight) != 0 ? 1f : 0f) -
+            ((discrete & TouchControlAction.StrafeLeft) != 0 ? 1f : 0f) +
+            _stickStrafe, -1f, 1f);
+
+        if (moveInput == 0f && turnInput == 0f && strafeInput == 0f)
             return;
 
         if (_sceneMode == GameSceneMode.SpaceDemo)
         {
             const float tiltSpeed = 55f;
             const float turnSpeed = 75f;
-            if ((controls & TouchControlAction.Forward) != 0) _space.Rotate(0, -tiltSpeed * dt);
-            if ((controls & TouchControlAction.Backward) != 0) _space.Rotate(0, tiltSpeed * dt);
-            if ((controls & TouchControlAction.Left) != 0) _space.Rotate(-turnSpeed * dt, 0);
-            if ((controls & TouchControlAction.Right) != 0) _space.Rotate(turnSpeed * dt, 0);
+            const float zoomSpeed = 16f;
+            if (moveInput != 0f || turnInput != 0f)
+                _space.Rotate(turnSpeed * turnInput * dt, -tiltSpeed * moveInput * dt);
+            if (strafeInput != 0f)
+                _space.Zoom(zoomSpeed * strafeInput * dt);
             return;
         }
 
         const float moveSpeed = 1.15f;
         const float rotateSpeed = 95f;
-        if ((controls & TouchControlAction.Forward) != 0) _game.MoveForward(moveSpeed * dt);
-        if ((controls & TouchControlAction.Backward) != 0) _game.MoveForward(-moveSpeed * dt);
-        if ((controls & TouchControlAction.Left) != 0) _game.Rotate(rotateSpeed * dt);
-        if ((controls & TouchControlAction.Right) != 0) _game.Rotate(-rotateSpeed * dt);
+        if (moveInput != 0f) _game.MoveForward(moveSpeed * moveInput * dt);
+        if (turnInput != 0f) _game.Rotate(-rotateSpeed * turnInput * dt);
+        if (strafeInput != 0f) _game.MoveSideways(moveSpeed * strafeInput * dt);
 
         if (_game.Level != _lastLevel || _game.Collected != _lastCollected || _game.ExitUnlocked != _lastExitUnlocked)
             UpdateObjective();
+    }
+
+    public override bool OnKeyDown([GeneratedEnum] Keycode keyCode, KeyEvent? e)
+    {
+        if (keyCode == Keycode.Escape || keyCode == Keycode.ButtonB)
+        {
+            Finish();
+            return true;
+        }
+
+        var action = MapKeyToAction(keyCode);
+        if (action == TouchControlAction.None)
+            return base.OnKeyDown(keyCode, e);
+
+        if (e == null || e.RepeatCount == 0)
+        {
+            _heldKeys.Add(keyCode);
+            RebuildKeyControls();
+        }
+        return true;
+    }
+
+    public override bool OnKeyUp([GeneratedEnum] Keycode keyCode, KeyEvent? e)
+    {
+        var action = MapKeyToAction(keyCode);
+        if (action == TouchControlAction.None)
+            return base.OnKeyUp(keyCode, e);
+
+        if (_heldKeys.Remove(keyCode))
+            RebuildKeyControls();
+        return true;
+    }
+
+    public override bool OnGenericMotionEvent(MotionEvent? e)
+    {
+        if (e == null || (e.Source & InputSourceType.Joystick) == 0 || e.Action != MotionEventActions.Move)
+            return base.OnGenericMotionEvent(e);
+
+        var leftX = ApplyDeadzone(e.GetAxisValue(Axis.X));
+        var leftY = ApplyDeadzone(e.GetAxisValue(Axis.Y));
+        var rightX = ApplyDeadzone(e.GetAxisValue(Axis.Z));
+
+        _stickMove = -leftY;
+        _stickTurn = Math.Clamp(leftX + rightX, -1f, 1f);
+
+        var leftTrigger = Math.Max(e.GetAxisValue(Axis.Ltrigger), e.GetAxisValue(Axis.Brake));
+        var rightTrigger = Math.Max(e.GetAxisValue(Axis.Rtrigger), e.GetAxisValue(Axis.Gas));
+        _stickStrafe = Math.Clamp(ApplyDeadzone(rightTrigger, 0.1f) - ApplyDeadzone(leftTrigger, 0.1f), -1f, 1f);
+
+        var hatX = e.GetAxisValue(Axis.HatX);
+        var hatY = e.GetAxisValue(Axis.HatY);
+        var hat = TouchControlAction.None;
+        if (hatY < -0.5f) hat |= TouchControlAction.Forward;
+        if (hatY > 0.5f) hat |= TouchControlAction.Backward;
+        if (hatX < -0.5f) hat |= TouchControlAction.Left;
+        if (hatX > 0.5f) hat |= TouchControlAction.Right;
+        _hatControls = hat;
+
+        return true;
+    }
+
+    private static TouchControlAction MapKeyToAction(Keycode keyCode) => keyCode switch
+    {
+        Keycode.W or Keycode.DpadUp => TouchControlAction.Forward,
+        Keycode.S or Keycode.DpadDown => TouchControlAction.Backward,
+        Keycode.A or Keycode.DpadLeft => TouchControlAction.Left,
+        Keycode.D or Keycode.DpadRight => TouchControlAction.Right,
+        Keycode.Q or Keycode.ButtonL1 => TouchControlAction.StrafeLeft,
+        Keycode.E or Keycode.ButtonR1 => TouchControlAction.StrafeRight,
+        _ => TouchControlAction.None
+    };
+
+    private void RebuildKeyControls()
+    {
+        var next = TouchControlAction.None;
+        foreach (var key in _heldKeys)
+            next |= MapKeyToAction(key);
+        _keyControls = next;
+    }
+
+    private static float ApplyDeadzone(float value, float deadzone = 0.18f)
+    {
+        var abs = MathF.Abs(value);
+        if (abs <= deadzone)
+            return 0f;
+        var scaled = (abs - deadzone) / (1f - deadzone);
+        return MathF.CopySign(Math.Clamp(scaled, 0f, 1f), value);
     }
 
     private void ResetControls()
     {
         _leftPointerActions.Clear();
         _rightPointerActions.Clear();
+        _heldKeys.Clear();
         _activeControls = TouchControlAction.None;
+        _keyControls = TouchControlAction.None;
+        _hatControls = TouchControlAction.None;
+        _stickMove = 0f;
+        _stickTurn = 0f;
+        _stickStrafe = 0f;
         foreach (var button in _controlButtons.Values)
             button.Background = CreateButtonBackground(pressed: false);
     }
