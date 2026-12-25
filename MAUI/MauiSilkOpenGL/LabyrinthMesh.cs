@@ -58,10 +58,39 @@ internal static class LabyrinthMesh
         return builder.Build().Vertices;
     }
 
-    public static float[] BuildAlienVertices()
+    public static readonly Vector3 AlienLeftShoulder = new(-0.145f, 0.81f, 0.0f);
+    public static readonly Vector3 AlienRightShoulder = new(0.145f, 0.81f, 0.0f);
+
+    public static Vector3 GetAlienTint(AlienColor color) => color switch
+    {
+        AlienColor.Green => new(0.46f, 1.00f, 0.50f),
+        AlienColor.Violet => new(0.86f, 0.50f, 1.00f),
+        _ => Vector3.One
+    };
+
+    public static Vector3 GetDiamondTint(DiamondColor color) => color switch
+    {
+        DiamondColor.Blue => Vector3.One,
+        DiamondColor.Green => new(0.18f, 1.00f, 0.44f),
+        DiamondColor.Red => new(1.00f, 0.22f, 0.26f),
+        DiamondColor.Gold => new(1.00f, 0.82f, 0.16f),
+        DiamondColor.Violet => new(0.76f, 0.34f, 1.00f),
+        DiamondColor.Cyan => new(0.16f, 0.96f, 0.96f),
+        DiamondColor.Magenta => new(1.00f, 0.28f, 0.76f),
+        _ => Vector3.One
+    };
+
+    public static float[] BuildAlienBodyVertices()
     {
         var builder = new MeshBuilder();
-        AddAlienFigure(builder);
+        AddAlienBody(builder);
+        return builder.Build().Vertices;
+    }
+
+    public static float[] BuildAlienArmVertices(float side)
+    {
+        var builder = new MeshBuilder();
+        AddAlienArm(builder, side);
         return builder.Build().Vertices;
     }
 
@@ -266,14 +295,14 @@ internal static class LabyrinthMesh
         var spec = MathF.Pow(MathF.Max(Vector3.Dot(normal, DiamondHalfVector), 0f), 14f);
         var intensity = Math.Clamp((0.36f + 0.56f * key + 0.26f * rim) * facetContrast, 0.30f, 1.0f);
         var color = new Vector3(
-            Math.Clamp(intensity * 0.82f + spec * 0.55f, 0f, 1f),
-            Math.Clamp(intensity * 0.94f + spec * 0.55f, 0f, 1f),
-            Math.Clamp(intensity * 1.08f + spec * 0.55f, 0f, 1f));
+            Math.Clamp(intensity + spec * 0.55f, 0f, 1f),
+            Math.Clamp(intensity + spec * 0.55f, 0f, 1f),
+            Math.Clamp(intensity + spec * 0.55f, 0f, 1f));
 
         builder.AddTriangle("blue0.jpg", a, uvA, b, uvB, c, uvC, color);
     }
 
-    private static void AddAlienFigure(MeshBuilder builder)
+    private static void AddAlienBody(MeshBuilder builder)
     {
         // Classic small "Gray" alien figure facing +Z, feet resting at y = 0, total height ~1.40 m
         var skinBase = new Vector3(0.76f, 0.80f, 0.84f);
@@ -282,7 +311,7 @@ internal static class LabyrinthMesh
         var glintColor = new Vector3(0.92f, 0.96f, 1.0f);
 
         // Iconic oversized pear-shaped cranium (wider brow, tapering gently to delicate chin)
-        AddAlienHead(builder, new Vector3(0f, 1.15f, 0.02f), 0.185f, 0.225f, 0.205f, 10, 14, skinBase);
+        AddAlienHead(builder, new Vector3(0f, 1.15f, 0.02f), 0.185f, 0.225f, 0.205f, 24, 32, skinBase);
 
         // Large glossy pitch-black tilted almond eyes
         AddAlienEye(builder, new Vector3(-0.088f, 1.105f, 0.165f), -0.34f, -0.32f, 0.068f, 0.095f, 0.042f, eyeBase, glintColor, true);
@@ -297,18 +326,9 @@ internal static class LabyrinthMesh
         AddEllipsoid(builder, new Vector3(0f, 0.83f, 0f), 0.155f, 0.055f, 0.085f, 6, 10, skinBase);
         AddEllipsoid(builder, new Vector3(0f, 0.50f, 0f), 0.100f, 0.060f, 0.074f, 6, 10, skinDark);
 
-        // Slender arms hanging slightly forward/outward with elongated alien hands
-        foreach (var side in new[] { -1f, 1f })
-        {
-            var shoulder = new Vector3(side * 0.145f, 0.81f, 0.0f);
-            var elbow = new Vector3(side * 0.215f, 0.58f, 0.035f);
-            var wrist = new Vector3(side * 0.195f, 0.34f, 0.095f);
-            var handTip = new Vector3(side * 0.185f, 0.25f, 0.115f);
-            AddEllipsoid(builder, shoulder, 0.042f, 0.042f, 0.042f, 4, 8, skinBase);
-            AddTaperedLimb(builder, shoulder, elbow, 0.034f, 0.028f, 7, skinBase);
-            AddTaperedLimb(builder, elbow, wrist, 0.028f, 0.023f, 7, skinDark);
-            AddTaperedLimb(builder, wrist, handTip, 0.030f, 0.016f, 6, skinBase, 0.65f);
-        }
+        // Shoulder joints (animated arms pivot around these exact positions)
+        AddEllipsoid(builder, AlienLeftShoulder, 0.042f, 0.042f, 0.042f, 4, 8, skinBase);
+        AddEllipsoid(builder, AlienRightShoulder, 0.042f, 0.042f, 0.042f, 4, 8, skinBase);
 
         // Slim legs and small flat feet grounded at y = 0
         foreach (var side in new[] { -1f, 1f })
@@ -320,6 +340,21 @@ internal static class LabyrinthMesh
             AddTaperedLimb(builder, knee, ankle, 0.033f, 0.025f, 8, skinBase);
             AddEllipsoid(builder, new Vector3(side * 0.074f, 0.028f, 0.055f), 0.042f, 0.028f, 0.095f, 4, 8, skinDark);
         }
+    }
+
+    private static void AddAlienArm(MeshBuilder builder, float side)
+    {
+        var skinBase = new Vector3(0.76f, 0.80f, 0.84f);
+        var skinDark = new Vector3(0.58f, 0.62f, 0.68f);
+
+        // Local coordinates relative to shoulder pivot (0, 0, 0)
+        var shoulder = Vector3.Zero;
+        var elbow = new Vector3(side * 0.070f, -0.23f, 0.035f);
+        var wrist = new Vector3(side * 0.050f, -0.47f, 0.095f);
+        var handTip = new Vector3(side * 0.040f, -0.56f, 0.115f);
+        AddTaperedLimb(builder, shoulder, elbow, 0.034f, 0.028f, 7, skinBase);
+        AddTaperedLimb(builder, elbow, wrist, 0.028f, 0.023f, 7, skinDark);
+        AddTaperedLimb(builder, wrist, handTip, 0.030f, 0.016f, 6, skinBase, 0.65f);
     }
 
     private static readonly Vector3 AlienKeyLight = Vector3.Normalize(new Vector3(0.45f, 0.72f, 0.65f));
@@ -340,9 +375,30 @@ internal static class LabyrinthMesh
                 var p10 = AlienHeadPoint(center, rx, ry, rz, phi0, th1);
                 var p11 = AlienHeadPoint(center, rx, ry, rz, phi1, th1);
                 var p01 = AlienHeadPoint(center, rx, ry, rz, phi1, th0);
-                AddAlienQuad(builder, center, p00, p10, p11, p01, baseColor, 0.18f, 8f);
+                var c00 = ShadeAlienVertex(AlienHeadNormal(center, rx, ry, rz, phi0, th0, p00), baseColor, 0.18f, 8f);
+                var c10 = ShadeAlienVertex(AlienHeadNormal(center, rx, ry, rz, phi0, th1, p10), baseColor, 0.18f, 8f);
+                var c11 = ShadeAlienVertex(AlienHeadNormal(center, rx, ry, rz, phi1, th1, p11), baseColor, 0.18f, 8f);
+                var c01 = ShadeAlienVertex(AlienHeadNormal(center, rx, ry, rz, phi1, th0, p01), baseColor, 0.18f, 8f);
+                AddSmoothAlienQuad(builder, center, p00, c00, p10, c10, p11, c11, p01, c01);
             }
         }
+    }
+
+    private static Vector3 AlienHeadNormal(Vector3 center, float rx, float ry, float rz, float phi, float theta, Vector3 point)
+    {
+        const float eps = 0.005f;
+        var dPhi = AlienHeadPoint(center, rx, ry, rz, phi + eps, theta) - AlienHeadPoint(center, rx, ry, rz, phi - eps, theta);
+        var dTheta = AlienHeadPoint(center, rx, ry, rz, phi, theta + eps) - AlienHeadPoint(center, rx, ry, rz, phi, theta - eps);
+        var normal = Vector3.Cross(dTheta, dPhi);
+        if (normal.LengthSquared() < 1e-10f)
+            normal = point - center;
+        if (normal.LengthSquared() < 1e-10f)
+            return Vector3.UnitY;
+
+        normal = Vector3.Normalize(normal);
+        if (Vector3.Dot(normal, point - center) < 0f)
+            normal = -normal;
+        return normal;
     }
 
     private static Vector3 AlienHeadPoint(Vector3 center, float rx, float ry, float rz, float phi, float theta)
@@ -363,8 +419,8 @@ internal static class LabyrinthMesh
         float rx, float ry, float rz, Vector3 eyeColor, Vector3 glintColor, bool isLeft)
     {
         var rot = Matrix4x4.CreateRotationZ(rollZ) * Matrix4x4.CreateRotationY(yawY);
-        const int stacks = 6;
-        const int slices = 8;
+        const int stacks = 12;
+        const int slices = 16;
         for (var st = 0; st < stacks; st++)
         {
             var phi0 = -MathF.PI / 2f + st * MathF.PI / stacks;
@@ -373,11 +429,19 @@ internal static class LabyrinthMesh
             {
                 var th0 = sl * MathF.Tau / slices;
                 var th1 = (sl + 1) * MathF.Tau / slices;
-                var p00 = center + Vector3.Transform(SpherePt(rx, ry, rz, phi0, th0), rot);
-                var p10 = center + Vector3.Transform(SpherePt(rx, ry, rz, phi0, th1), rot);
-                var p11 = center + Vector3.Transform(SpherePt(rx, ry, rz, phi1, th1), rot);
-                var p01 = center + Vector3.Transform(SpherePt(rx, ry, rz, phi1, th0), rot);
-                AddAlienQuad(builder, center, p00, p10, p11, p01, eyeColor, 0.55f, 20f);
+                var l00 = SpherePt(rx, ry, rz, phi0, th0);
+                var l10 = SpherePt(rx, ry, rz, phi0, th1);
+                var l11 = SpherePt(rx, ry, rz, phi1, th1);
+                var l01 = SpherePt(rx, ry, rz, phi1, th0);
+                var p00 = center + Vector3.Transform(l00, rot);
+                var p10 = center + Vector3.Transform(l10, rot);
+                var p11 = center + Vector3.Transform(l11, rot);
+                var p01 = center + Vector3.Transform(l01, rot);
+                var c00 = ShadeAlienVertex(EllipsoidNormal(l00, rx, ry, rz, rot), eyeColor, 0.55f, 20f);
+                var c10 = ShadeAlienVertex(EllipsoidNormal(l10, rx, ry, rz, rot), eyeColor, 0.55f, 20f);
+                var c11 = ShadeAlienVertex(EllipsoidNormal(l11, rx, ry, rz, rot), eyeColor, 0.55f, 20f);
+                var c01 = ShadeAlienVertex(EllipsoidNormal(l01, rx, ry, rz, rot), eyeColor, 0.55f, 20f);
+                AddSmoothAlienQuad(builder, center, p00, c00, p10, c10, p11, c11, p01, c01);
             }
         }
 
@@ -407,8 +471,8 @@ internal static class LabyrinthMesh
 
     private static void AddEllipsoidFlat(MeshBuilder builder, Vector3 center, float rx, float ry, float rz, Vector3 color)
     {
-        const int stacks = 3;
-        const int slices = 6;
+        const int stacks = 6;
+        const int slices = 10;
         for (var st = 0; st < stacks; st++)
         {
             var phi0 = -MathF.PI / 2f + st * MathF.PI / stacks;
@@ -455,6 +519,57 @@ internal static class LabyrinthMesh
             var p01 = end + d0 * r1;
             AddAlienQuad(builder, center, p00, p10, p11, p01, baseColor, 0.14f, 8f);
         }
+    }
+
+    private static Vector3 EllipsoidNormal(Vector3 localPoint, float rx, float ry, float rz, Matrix4x4 rotation)
+    {
+        var n = new Vector3(localPoint.X / (rx * rx), localPoint.Y / (ry * ry), localPoint.Z / (rz * rz));
+        if (n.LengthSquared() < 1e-10f)
+            return Vector3.UnitZ;
+        return Vector3.Normalize(Vector3.TransformNormal(n, rotation));
+    }
+
+    private static Vector3 ShadeAlienVertex(Vector3 normal, Vector3 baseColor, float specStrength, float specPower)
+    {
+        var key = MathF.Max(Vector3.Dot(normal, AlienKeyLight), 0f);
+        var rim = MathF.Max(Vector3.Dot(normal, AlienRimLight), 0f);
+        var spec = MathF.Pow(MathF.Max(Vector3.Dot(normal, AlienHalfVector), 0f), specPower);
+        var shade = 0.44f + 0.48f * key;
+        return new Vector3(
+            Math.Clamp(baseColor.X * shade + rim * 0.18f + spec * specStrength, 0f, 1f),
+            Math.Clamp(baseColor.Y * shade + rim * 0.24f + spec * specStrength, 0f, 1f),
+            Math.Clamp(baseColor.Z * shade + rim * 0.28f + spec * specStrength, 0f, 1f));
+    }
+
+    private static void AddSmoothAlienQuad(
+        MeshBuilder builder, Vector3 partCenter,
+        Vector3 a, Vector3 cA,
+        Vector3 b, Vector3 cB,
+        Vector3 c, Vector3 cC,
+        Vector3 d, Vector3 cD)
+    {
+        AddSmoothAlienTriangle(builder, partCenter, a, cA, b, cB, c, cC);
+        AddSmoothAlienTriangle(builder, partCenter, a, cA, c, cC, d, cD);
+    }
+
+    private static void AddSmoothAlienTriangle(
+        MeshBuilder builder, Vector3 partCenter,
+        Vector3 a, Vector3 cA,
+        Vector3 b, Vector3 cB,
+        Vector3 c, Vector3 cC)
+    {
+        var normal = Vector3.Cross(b - a, c - a);
+        if (normal.LengthSquared() < 1e-10f)
+            return;
+
+        var faceCenter = (a + b + c) / 3f;
+        if (Vector3.Dot(normal, faceCenter - partCenter) < 0f)
+        {
+            (b, c) = (c, b);
+            (cB, cC) = (cC, cB);
+        }
+
+        builder.AddColoredTriangle(null, a, cA, b, cB, c, cC);
     }
 
     private static void AddAlienQuad(
@@ -534,6 +649,13 @@ internal static class LabyrinthMesh
             AddVertex(texture, a, uvA, color);
             AddVertex(texture, b, uvB, color);
             AddVertex(texture, c, uvC, color);
+        }
+
+        public void AddColoredTriangle(string? texture, Vector3 a, Vector3 cA, Vector3 b, Vector3 cB, Vector3 c, Vector3 cC)
+        {
+            AddVertex(texture, a, Vector2.Zero, cA);
+            AddVertex(texture, b, Vector2.Zero, cB);
+            AddVertex(texture, c, Vector2.Zero, cC);
         }
 
         public LabyrinthMeshData Build()

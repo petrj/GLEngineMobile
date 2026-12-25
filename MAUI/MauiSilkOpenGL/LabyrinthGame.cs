@@ -13,6 +13,24 @@ public enum LabyrinthSoundEvent
     AlienDisappeared
 }
 
+public enum AlienColor
+{
+    Gray,
+    Green,
+    Violet
+}
+
+public enum DiamondColor
+{
+    Blue,
+    Green,
+    Red,
+    Gold,
+    Violet,
+    Cyan,
+    Magenta
+}
+
 public sealed class LabyrinthGame
 {
     private const int MapSize = 41;
@@ -46,6 +64,13 @@ public sealed class LabyrinthGame
         public float PhaseDuration;
         public Vector2 Position;
         public float Yaw;
+        public AlienColor Color = AlienColor.Gray;
+        public float LeftArmAngle;
+        public float RightArmAngle;
+        public float LeftArmTarget;
+        public float RightArmTarget;
+        public float LeftArmTimer;
+        public float RightArmTimer;
     }
 
     private readonly object _sync = new();
@@ -63,6 +88,7 @@ public sealed class LabyrinthGame
     private int _level = 1;
     private int _collected;
     private int _diamondGoal;
+    private DiamondColor _diamondColor = DiamondColor.Blue;
     private int _revision;
     private bool _wasNearLockedExit;
 
@@ -116,7 +142,7 @@ public sealed class LabyrinthGame
             var previous = _path[^2];
             var exitApproach = (_exit.X - previous.X, _exit.Z - previous.Z);
             var aliens = CreateAlienSnapshotsCore();
-            return new LabyrinthSnapshot(cells.ToArray(), _diamonds.ToArray(), _start, _exit, exitApproach, _diamonds.Count == 0, _position, _yaw, _revision, aliens);
+            return new LabyrinthSnapshot(cells.ToArray(), _diamonds.ToArray(), _start, _exit, exitApproach, _diamonds.Count == 0, _position, _yaw, _revision, aliens, _diamondColor);
         }
     }
 
@@ -158,6 +184,7 @@ public sealed class LabyrinthGame
                 else if (alien.Phase == AlienPhase.Appearing)
                 {
                     UpdateAlienFacingCore(alien);
+                    UpdateAlienArmsCore(alien, dt);
                     if (alien.Timer <= 0f)
                     {
                         alien.Phase = AlienPhase.Visible;
@@ -168,6 +195,7 @@ public sealed class LabyrinthGame
                 else if (alien.Phase == AlienPhase.Visible)
                 {
                     UpdateAlienFacingCore(alien);
+                    UpdateAlienArmsCore(alien, dt);
                     if (alien.Timer <= 0f)
                     {
                         alien.Phase = AlienPhase.Disappearing;
@@ -179,6 +207,7 @@ public sealed class LabyrinthGame
                 else // Disappearing
                 {
                     UpdateAlienFacingCore(alien);
+                    UpdateAlienArmsCore(alien, dt);
                     if (alien.Timer <= 0f)
                     {
                         alien.Phase = AlienPhase.Hidden;
@@ -345,6 +374,7 @@ public sealed class LabyrinthGame
 
         _initialDiamonds = _diamonds.ToList();
         _diamondGoal = _diamonds.Count;
+        _diamondColor = PickDiamondColorForLevel();
         _collected = 0;
         _wasNearLockedExit = false;
         _position = CellToWorld(_start);
@@ -505,6 +535,8 @@ public sealed class LabyrinthGame
 
         var chosen = pool[_random.Next(pool.Count)];
         target.Position = CellToWorld(chosen);
+        target.Color = (AlienColor)_random.Next(3);
+        ResetAlienArmsCore(target);
         UpdateAlienFacingCore(target);
         return true;
     }
@@ -528,6 +560,42 @@ public sealed class LabyrinthGame
             alien.Yaw = MathF.Atan2(toPlayer.X, toPlayer.Y);
     }
 
+    private void ResetAlienArmsCore(AlienEntity alien)
+    {
+        alien.LeftArmAngle = NextRange(0.05f, 0.25f);
+        alien.RightArmAngle = NextRange(0.05f, 0.25f);
+        alien.LeftArmTarget = PickArmTargetAngle();
+        alien.RightArmTarget = PickArmTargetAngle();
+        alien.LeftArmTimer = NextRange(0.7f, 2.2f);
+        alien.RightArmTimer = NextRange(0.7f, 2.2f);
+    }
+
+    private void UpdateAlienArmsCore(AlienEntity alien, float dt)
+    {
+        alien.LeftArmTimer -= dt;
+        if (alien.LeftArmTimer <= 0f)
+        {
+            alien.LeftArmTarget = PickArmTargetAngle();
+            alien.LeftArmTimer = NextRange(1.0f, 3.0f);
+        }
+
+        alien.RightArmTimer -= dt;
+        if (alien.RightArmTimer <= 0f)
+        {
+            alien.RightArmTarget = PickArmTargetAngle();
+            alien.RightArmTimer = NextRange(1.0f, 3.0f);
+        }
+
+        var blend = 1f - MathF.Exp(-2.4f * dt);
+        alien.LeftArmAngle += (alien.LeftArmTarget - alien.LeftArmAngle) * blend;
+        alien.RightArmAngle += (alien.RightArmTarget - alien.RightArmAngle) * blend;
+    }
+
+    private float PickArmTargetAngle() =>
+        _random.NextDouble() < 0.55
+            ? NextRange(0.85f, 1.45f) // Reach forward toward the player
+            : NextRange(0.05f, 0.30f); // Relax downward
+
     private static float GetAlienProgress(AlienEntity alien) => alien.PhaseDuration > 0f
         ? Math.Clamp(1f - alien.Timer / alien.PhaseDuration, 0f, 1f)
         : 1f;
@@ -543,7 +611,7 @@ public sealed class LabyrinthGame
             list ??= new List<AlienSnapshot>(_aliens.Count);
             if (alien.Phase == AlienPhase.Visible)
             {
-                list.Add(new AlienSnapshot(alien.Position, alien.Yaw, 1f, 1f, 0f, 1f, 0f, 1f, false));
+                list.Add(new AlienSnapshot(alien.Position, alien.Yaw, 1f, 1f, 0f, 1f, 0f, 1f, false, alien.Color, alien.LeftArmAngle, alien.RightArmAngle));
                 continue;
             }
 
@@ -557,7 +625,7 @@ public sealed class LabyrinthGame
                 var heightOffset = (1f - easeOut) * 0.14f;
                 var alpha = Math.Clamp(p * 1.25f, 0f, 1f);
                 var beam = MathF.Sin(p * MathF.PI);
-                list.Add(new AlienSnapshot(alien.Position, alien.Yaw, scaleXZ, scaleY, heightOffset, alpha, beam, p, true));
+                list.Add(new AlienSnapshot(alien.Position, alien.Yaw, scaleXZ, scaleY, heightOffset, alpha, beam, p, true, alien.Color, alien.LeftArmAngle, alien.RightArmAngle));
                 continue;
             }
 
@@ -568,7 +636,7 @@ public sealed class LabyrinthGame
             var outHeightOffset = easeIn * 0.35f;
             var outAlpha = Math.Clamp(1f - p * 1.15f, 0f, 1f);
             var outBeam = MathF.Sin(p * MathF.PI);
-            list.Add(new AlienSnapshot(alien.Position, alien.Yaw, outScaleXZ, outScaleY, outHeightOffset, outAlpha, outBeam, p, false));
+            list.Add(new AlienSnapshot(alien.Position, alien.Yaw, outScaleXZ, outScaleY, outHeightOffset, outAlpha, outBeam, p, false, alien.Color, alien.LeftArmAngle, alien.RightArmAngle));
         }
 
         return list == null ? [] : list.ToArray();
@@ -586,6 +654,18 @@ public sealed class LabyrinthGame
                 return true;
         }
         return false;
+    }
+
+    private DiamondColor PickDiamondColorForLevel()
+    {
+        if (_level == 1)
+            return DiamondColor.Blue;
+
+        var values = Enum.GetValues<DiamondColor>();
+        var next = _diamondColor;
+        while (next == _diamondColor)
+            next = values[_random.Next(values.Length)];
+        return next;
     }
 
     private float NextRange(float min, float max) => min + (float)_random.NextDouble() * (max - min);
@@ -714,7 +794,10 @@ public sealed record AlienSnapshot(
     float Alpha,
     float BeamIntensity,
     float EffectProgress,
-    bool IsAppearing);
+    bool IsAppearing,
+    AlienColor Color,
+    float LeftArmAngle,
+    float RightArmAngle);
 
 public sealed record LabyrinthSnapshot(
     (int X, int Z)[] OpenCells,
@@ -726,4 +809,5 @@ public sealed record LabyrinthSnapshot(
     Vector2 Position,
     float Yaw,
     int Revision,
-    AlienSnapshot[] Aliens);
+    AlienSnapshot[] Aliens,
+    DiamondColor DiamondColor);

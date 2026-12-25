@@ -18,12 +18,17 @@ internal sealed class LabyrinthGlesRenderer : Java.Lang.Object, GLSurfaceView.IR
     private readonly float[] _view = new float[16];
     private readonly float[] _viewProjection = new float[16];
     private readonly float[] _model = new float[16];
+    private readonly float[] _alienModel = new float[16];
     private readonly float[] _mvp = new float[16];
     private FloatBuffer? _vertices;
     private FloatBuffer? _diamondVertices;
     private int _diamondVertexCount;
     private FloatBuffer? _alienVertices;
     private int _alienVertexCount;
+    private FloatBuffer? _alienLeftArmVertices;
+    private int _alienLeftArmVertexCount;
+    private FloatBuffer? _alienRightArmVertices;
+    private int _alienRightArmVertexCount;
     private FloatBuffer? _beamVertices;
     private int _beamVertexCount;
     private FloatBuffer? _ringVertices;
@@ -38,6 +43,7 @@ internal sealed class LabyrinthGlesRenderer : Java.Lang.Object, GLSurfaceView.IR
     private int _textureLocation;
     private int _useTextureLocation;
     private int _alphaLocation;
+    private int _tintLocation;
     private LabyrinthMeshBatch[] _batches = [];
     private int _meshRevision = -1;
 
@@ -68,10 +74,11 @@ precision mediump float;
 uniform sampler2D uTexture;
 uniform bool uUseTexture;
 uniform float uAlpha;
+uniform vec3 uTint;
 varying vec2 vTexCoord;
 varying vec3 vColor;
 void main() {
-    vec4 color = vec4(vColor, uAlpha);
+    vec4 color = vec4(vColor * uTint, uAlpha);
     gl_FragColor = uUseTexture ? color * texture2D(uTexture, vTexCoord) : color;
 }");
 
@@ -97,6 +104,7 @@ void main() {
         _textureLocation = GLES20.GlGetUniformLocation(_program, "uTexture");
         _useTextureLocation = GLES20.GlGetUniformLocation(_program, "uUseTexture");
         _alphaLocation = GLES20.GlGetUniformLocation(_program, "uAlpha");
+        _tintLocation = GLES20.GlGetUniformLocation(_program, "uTint");
         LoadTextures();
         var diamondMesh = LabyrinthMesh.BuildDiamondVertices();
         _diamondVertexCount = diamondMesh.Length / 8;
@@ -106,13 +114,29 @@ void main() {
         _diamondVertices.Put(diamondMesh);
         _diamondVertices.Position(0);
 
-        var alienMesh = LabyrinthMesh.BuildAlienVertices();
+        var alienMesh = LabyrinthMesh.BuildAlienBodyVertices();
         _alienVertexCount = alienMesh.Length / 8;
         var alienBuffer = ByteBuffer.AllocateDirect(alienMesh.Length * sizeof(float));
         alienBuffer.Order(ByteOrder.NativeOrder());
         _alienVertices = alienBuffer.AsFloatBuffer();
         _alienVertices.Put(alienMesh);
         _alienVertices.Position(0);
+
+        var alienLeftArmMesh = LabyrinthMesh.BuildAlienArmVertices(-1f);
+        _alienLeftArmVertexCount = alienLeftArmMesh.Length / 8;
+        var alienLeftArmBuffer = ByteBuffer.AllocateDirect(alienLeftArmMesh.Length * sizeof(float));
+        alienLeftArmBuffer.Order(ByteOrder.NativeOrder());
+        _alienLeftArmVertices = alienLeftArmBuffer.AsFloatBuffer();
+        _alienLeftArmVertices.Put(alienLeftArmMesh);
+        _alienLeftArmVertices.Position(0);
+
+        var alienRightArmMesh = LabyrinthMesh.BuildAlienArmVertices(1f);
+        _alienRightArmVertexCount = alienRightArmMesh.Length / 8;
+        var alienRightArmBuffer = ByteBuffer.AllocateDirect(alienRightArmMesh.Length * sizeof(float));
+        alienRightArmBuffer.Order(ByteOrder.NativeOrder());
+        _alienRightArmVertices = alienRightArmBuffer.AsFloatBuffer();
+        _alienRightArmVertices.Put(alienRightArmMesh);
+        _alienRightArmVertices.Position(0);
 
         var beamMesh = LabyrinthMesh.BuildTeleportBeamVertices();
         _beamVertexCount = beamMesh.Length / 8;
@@ -166,6 +190,7 @@ void main() {
         GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _viewProjection, 0);
         GLES20.GlUniform1i(_textureLocation, 0);
         GLES20.GlUniform1f(_alphaLocation, 1f);
+        GLES20.GlUniform3f(_tintLocation, 1f, 1f, 1f);
         if (_vertices == null)
             return;
 
@@ -191,6 +216,8 @@ void main() {
 
         if (_diamondVertices != null && snapshot.Diamonds.Length > 0)
         {
+            var diamondTexture = snapshot.DiamondColor == DiamondColor.Blue ? "blue0.jpg" : "diamond_gray";
+            var diamondTint = LabyrinthMesh.GetDiamondTint(snapshot.DiamondColor);
             _diamondVertices.Position(0);
             GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, _diamondVertices);
             _diamondVertices.Position(3);
@@ -198,7 +225,8 @@ void main() {
             _diamondVertices.Position(5);
             GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, _diamondVertices);
             GLES20.GlUniform1i(_useTextureLocation, 1);
-            GLES20.GlBindTexture(GLES20.GlTexture2d, _textures["blue0.jpg"]);
+            GLES20.GlUniform3f(_tintLocation, diamondTint.X, diamondTint.Y, diamondTint.Z);
+            GLES20.GlBindTexture(GLES20.GlTexture2d, _textures[diamondTexture]);
 
             var elapsed = (float)elapsedSeconds;
             foreach (var cell in snapshot.Diamonds)
@@ -211,19 +239,15 @@ void main() {
                 GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
                 GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _diamondVertexCount);
             }
+            GLES20.GlUniform3f(_tintLocation, 1f, 1f, 1f);
         }
 
         if (_alienVertices != null && snapshot.Aliens.Length > 0)
         {
             var elapsed = (float)elapsedSeconds;
             var hasBeam = false;
+            const float radToDeg = 180f / MathF.PI;
 
-            _alienVertices.Position(0);
-            GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, _alienVertices);
-            _alienVertices.Position(3);
-            GLES20.GlVertexAttribPointer(_textureCoordinateLocation, 2, GLES20.GlFloat, false, stride, _alienVertices);
-            _alienVertices.Position(5);
-            GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, _alienVertices);
             GLES20.GlUniform1i(_useTextureLocation, 0);
             GLES20.GlEnable(GLES20.GlBlend);
             GLES20.GlBlendFunc(GLES20.GlSrcAlpha, GLES20.GlOneMinusSrcAlpha);
@@ -232,7 +256,7 @@ void main() {
             {
                 var phase = alien.Position.X * 1.7f + alien.Position.Y * 2.3f;
                 var bob = MathF.Sin(elapsed * 2.6f + phase) * 0.03f * Math.Min(alien.ScaleXZ, 1f);
-                var yawDeg = alien.Yaw * (180f / MathF.PI);
+                var yawDeg = alien.Yaw * radToDeg;
                 var isTransitioning = alien.BeamIntensity > 0.01f;
                 if (isTransitioning)
                     hasBeam = true;
@@ -241,16 +265,66 @@ void main() {
                     ? Math.Clamp(0.62f + 0.38f * MathF.Sin(elapsed * 46f + phase) * MathF.Cos(elapsed * 29f + phase), 0.22f, 1f)
                     : 1f;
                 var alienAlpha = Math.Clamp(alien.Alpha * flicker, 0f, 1f);
+                var tint = LabyrinthMesh.GetAlienTint(alien.Color);
 
                 GLES20.GlUniform1f(_alphaLocation, alienAlpha);
-                Matrix.SetIdentityM(_model, 0);
-                Matrix.TranslateM(_model, 0, alien.Position.X, alien.HeightOffset + bob, alien.Position.Y);
-                Matrix.RotateM(_model, 0, yawDeg, 0f, 1f, 0f);
-                Matrix.ScaleM(_model, 0, alien.ScaleXZ, alien.ScaleY, alien.ScaleXZ);
-                Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
+                GLES20.GlUniform3f(_tintLocation, tint.X, tint.Y, tint.Z);
+                Matrix.SetIdentityM(_alienModel, 0);
+                Matrix.TranslateM(_alienModel, 0, alien.Position.X, alien.HeightOffset + bob, alien.Position.Y);
+                Matrix.RotateM(_alienModel, 0, yawDeg, 0f, 1f, 0f);
+                Matrix.ScaleM(_alienModel, 0, alien.ScaleXZ, alien.ScaleY, alien.ScaleXZ);
+
+                _alienVertices.Position(0);
+                GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, _alienVertices);
+                _alienVertices.Position(3);
+                GLES20.GlVertexAttribPointer(_textureCoordinateLocation, 2, GLES20.GlFloat, false, stride, _alienVertices);
+                _alienVertices.Position(5);
+                GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, _alienVertices);
+                Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _alienModel, 0);
                 GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
                 GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _alienVertexCount);
+
+                // Each arm independently reaches randomly toward the player with a subtle organic sway
+                if (_alienRightArmVertices != null)
+                {
+                    var rightReachDeg = alien.RightArmAngle * radToDeg;
+                    var rightSwayDeg = (0.06f * MathF.Sin(elapsed * 2.1f + phase)) * radToDeg;
+                    Array.Copy(_alienModel, _model, 16);
+                    Matrix.TranslateM(_model, 0, LabyrinthMesh.AlienRightShoulder.X, LabyrinthMesh.AlienRightShoulder.Y, LabyrinthMesh.AlienRightShoulder.Z);
+                    Matrix.RotateM(_model, 0, -rightReachDeg, 1f, 0f, 0f);
+                    Matrix.RotateM(_model, 0, rightSwayDeg, 0f, 0f, 1f);
+                    _alienRightArmVertices.Position(0);
+                    GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, _alienRightArmVertices);
+                    _alienRightArmVertices.Position(3);
+                    GLES20.GlVertexAttribPointer(_textureCoordinateLocation, 2, GLES20.GlFloat, false, stride, _alienRightArmVertices);
+                    _alienRightArmVertices.Position(5);
+                    GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, _alienRightArmVertices);
+                    Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
+                    GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
+                    GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _alienRightArmVertexCount);
+                }
+
+                if (_alienLeftArmVertices != null)
+                {
+                    var leftReachDeg = alien.LeftArmAngle * radToDeg;
+                    var leftSwayDeg = (-0.05f * MathF.Sin(elapsed * 1.8f + phase + 0.8f)) * radToDeg;
+                    Array.Copy(_alienModel, _model, 16);
+                    Matrix.TranslateM(_model, 0, LabyrinthMesh.AlienLeftShoulder.X, LabyrinthMesh.AlienLeftShoulder.Y, LabyrinthMesh.AlienLeftShoulder.Z);
+                    Matrix.RotateM(_model, 0, -leftReachDeg, 1f, 0f, 0f);
+                    Matrix.RotateM(_model, 0, leftSwayDeg, 0f, 0f, 1f);
+                    _alienLeftArmVertices.Position(0);
+                    GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, _alienLeftArmVertices);
+                    _alienLeftArmVertices.Position(3);
+                    GLES20.GlVertexAttribPointer(_textureCoordinateLocation, 2, GLES20.GlFloat, false, stride, _alienLeftArmVertices);
+                    _alienLeftArmVertices.Position(5);
+                    GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, _alienLeftArmVertices);
+                    Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
+                    GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
+                    GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _alienLeftArmVertexCount);
+                }
             }
+
+            GLES20.GlUniform3f(_tintLocation, 1f, 1f, 1f);
 
             if (hasBeam && _beamVertices != null && _ringVertices != null)
             {
@@ -363,6 +437,27 @@ void main() {
                 GLES20.GlRgba, GLES20.GlUnsignedByte, pixels);
             GLES20.GlGenerateMipmap(GLES20.GlTexture2d);
             _textures.Add(fileName, texture);
+
+            if (string.Equals(fileName, "blue0.jpg", StringComparison.OrdinalIgnoreCase))
+            {
+                var grayData = LabyrinthTextureLoader.CreateGrayscaleHighlightCopy(image.Data);
+                var grayIds = new int[1];
+                GLES20.GlGenTextures(1, grayIds, 0);
+                var grayTexture = grayIds[0];
+                GLES20.GlBindTexture(GLES20.GlTexture2d, grayTexture);
+                GLES20.GlTexParameteri(GLES20.GlTexture2d, GLES20.GlTextureMinFilter, GLES20.GlLinearMipmapLinear);
+                GLES20.GlTexParameteri(GLES20.GlTexture2d, GLES20.GlTextureMagFilter, GLES20.GlLinear);
+                GLES20.GlTexParameteri(GLES20.GlTexture2d, GLES20.GlTextureWrapS, GLES20.GlClampToEdge);
+                GLES20.GlTexParameteri(GLES20.GlTexture2d, GLES20.GlTextureWrapT, GLES20.GlClampToEdge);
+                var grayPixels = ByteBuffer.AllocateDirect(grayData.Length);
+                grayPixels.Put(grayData);
+                grayPixels.Position(0);
+                GLES20.GlTexImage2D(
+                    GLES20.GlTexture2d, 0, GLES20.GlRgba, image.Width, image.Height, 0,
+                    GLES20.GlRgba, GLES20.GlUnsignedByte, grayPixels);
+                GLES20.GlGenerateMipmap(GLES20.GlTexture2d);
+                _textures.Add("diamond_gray", grayTexture);
+            }
         }
         GLES20.GlBindTexture(GLES20.GlTexture2d, 0);
     }

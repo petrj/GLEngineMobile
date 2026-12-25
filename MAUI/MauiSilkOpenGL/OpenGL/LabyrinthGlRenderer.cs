@@ -20,6 +20,12 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
     private readonly uint _alienVao;
     private readonly uint _alienVbo;
     private readonly uint _alienVertexCount;
+    private readonly uint _alienLeftArmVao;
+    private readonly uint _alienLeftArmVbo;
+    private readonly uint _alienLeftArmVertexCount;
+    private readonly uint _alienRightArmVao;
+    private readonly uint _alienRightArmVbo;
+    private readonly uint _alienRightArmVertexCount;
     private readonly uint _beamVao;
     private readonly uint _beamVbo;
     private readonly uint _beamVertexCount;
@@ -33,6 +39,7 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
     private readonly int _textureLocation;
     private readonly int _useTextureLocation;
     private readonly int _alphaLocation;
+    private readonly int _tintLocation;
     private readonly Dictionary<string, uint> _textures = new(StringComparer.OrdinalIgnoreCase);
     private int _meshRevision = -1;
     private LabyrinthMeshBatch[] _batches = [];
@@ -49,6 +56,7 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
         _textureLocation = _gl.GetUniformLocation(_program, "uTexture");
         _useTextureLocation = _gl.GetUniformLocation(_program, "uUseTexture");
         _alphaLocation = _gl.GetUniformLocation(_program, "uAlpha");
+        _tintLocation = _gl.GetUniformLocation(_program, "uTint");
         _vao = _gl.GenVertexArray();
         _vbo = _gl.GenBuffer();
         ConfigureVertexLayout(_vao, _vbo);
@@ -62,7 +70,7 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
         fixed (float* data = diamondVertices)
             _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(diamondVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
 
-        var alienVertices = LabyrinthMesh.BuildAlienVertices();
+        var alienVertices = LabyrinthMesh.BuildAlienBodyVertices();
         _alienVertexCount = (uint)(alienVertices.Length / 8);
         _alienVao = _gl.GenVertexArray();
         _alienVbo = _gl.GenBuffer();
@@ -70,6 +78,24 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _alienVbo);
         fixed (float* data = alienVertices)
             _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(alienVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
+
+        var alienLeftArmVertices = LabyrinthMesh.BuildAlienArmVertices(-1f);
+        _alienLeftArmVertexCount = (uint)(alienLeftArmVertices.Length / 8);
+        _alienLeftArmVao = _gl.GenVertexArray();
+        _alienLeftArmVbo = _gl.GenBuffer();
+        ConfigureVertexLayout(_alienLeftArmVao, _alienLeftArmVbo);
+        _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _alienLeftArmVbo);
+        fixed (float* data = alienLeftArmVertices)
+            _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(alienLeftArmVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
+
+        var alienRightArmVertices = LabyrinthMesh.BuildAlienArmVertices(1f);
+        _alienRightArmVertexCount = (uint)(alienRightArmVertices.Length / 8);
+        _alienRightArmVao = _gl.GenVertexArray();
+        _alienRightArmVbo = _gl.GenBuffer();
+        ConfigureVertexLayout(_alienRightArmVao, _alienRightArmVbo);
+        _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _alienRightArmVbo);
+        fixed (float* data = alienRightArmVertices)
+            _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(alienRightArmVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
 
         var beamVertices = LabyrinthMesh.BuildTeleportBeamVertices();
         _beamVertexCount = (uint)(beamVertices.Length / 8);
@@ -134,6 +160,7 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
         _gl.UniformMatrix4(_projectionLocation, 1, false, (float*)&projection);
         _gl.Uniform1(_textureLocation, 0);
         _gl.Uniform1(_alphaLocation, 1f);
+        _gl.Uniform3(_tintLocation, 1f, 1f, 1f);
         _gl.ActiveTexture(TextureUnit.Texture0);
         foreach (var batch in _batches)
         {
@@ -147,9 +174,12 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
         if (snapshot.Diamonds.Length > 0)
         {
             var elapsed = (float)elapsedSeconds;
+            var diamondTexture = snapshot.DiamondColor == DiamondColor.Blue ? "blue0.jpg" : "diamond_gray";
+            var diamondTint = LabyrinthMesh.GetDiamondTint(snapshot.DiamondColor);
             _gl.BindVertexArray(_diamondVao);
             _gl.Uniform1(_useTextureLocation, 1);
-            _gl.BindTexture(TextureTarget.Texture2D, _textures["blue0.jpg"]);
+            _gl.Uniform3(_tintLocation, diamondTint.X, diamondTint.Y, diamondTint.Z);
+            _gl.BindTexture(TextureTarget.Texture2D, _textures[diamondTexture]);
             foreach (var cell in snapshot.Diamonds)
             {
                 var phase = cell.X * 1.1f + cell.Z * 1.7f;
@@ -158,6 +188,7 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
                 _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&model);
                 _gl.DrawArrays(PrimitiveType.Triangles, 0, _diamondVertexCount);
             }
+            _gl.Uniform3(_tintLocation, 1f, 1f, 1f);
         }
 
         if (snapshot.Aliens.Length > 0)
@@ -165,7 +196,6 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
             var elapsed = (float)elapsedSeconds;
             var hasBeam = false;
 
-            _gl.BindVertexArray(_alienVao);
             _gl.Uniform1(_useTextureLocation, 0);
             _gl.Enable(EnableCap.Blend);
             _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
@@ -182,14 +212,39 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
                     ? Math.Clamp(0.62f + 0.38f * MathF.Sin(elapsed * 46f + phase) * MathF.Cos(elapsed * 29f + phase), 0.22f, 1f)
                     : 1f;
                 var alienAlpha = Math.Clamp(alien.Alpha * flicker, 0f, 1f);
+                var tint = LabyrinthMesh.GetAlienTint(alien.Color);
 
                 var alienModel = Matrix4x4.CreateScale(alien.ScaleXZ, alien.ScaleY, alien.ScaleXZ)
                     * Matrix4x4.CreateRotationY(alien.Yaw)
                     * Matrix4x4.CreateTranslation(alien.Position.X, alien.HeightOffset + bob, alien.Position.Y);
                 _gl.Uniform1(_alphaLocation, alienAlpha);
+                _gl.Uniform3(_tintLocation, tint.X, tint.Y, tint.Z);
+
+                _gl.BindVertexArray(_alienVao);
                 _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&alienModel);
                 _gl.DrawArrays(PrimitiveType.Triangles, 0, _alienVertexCount);
+
+                // Each arm independently reaches randomly toward the player with a subtle organic sway
+                var rightSway = 0.06f * MathF.Sin(elapsed * 2.1f + phase);
+                var rightArmModel = Matrix4x4.CreateRotationZ(rightSway)
+                    * Matrix4x4.CreateRotationX(-alien.RightArmAngle)
+                    * Matrix4x4.CreateTranslation(LabyrinthMesh.AlienRightShoulder)
+                    * alienModel;
+                _gl.BindVertexArray(_alienRightArmVao);
+                _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&rightArmModel);
+                _gl.DrawArrays(PrimitiveType.Triangles, 0, _alienRightArmVertexCount);
+
+                var leftSway = -0.05f * MathF.Sin(elapsed * 1.8f + phase + 0.8f);
+                var leftArmModel = Matrix4x4.CreateRotationZ(leftSway)
+                    * Matrix4x4.CreateRotationX(-alien.LeftArmAngle)
+                    * Matrix4x4.CreateTranslation(LabyrinthMesh.AlienLeftShoulder)
+                    * alienModel;
+                _gl.BindVertexArray(_alienLeftArmVao);
+                _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&leftArmModel);
+                _gl.DrawArrays(PrimitiveType.Triangles, 0, _alienLeftArmVertexCount);
             }
+
+            _gl.Uniform3(_tintLocation, 1f, 1f, 1f);
 
             if (hasBeam)
             {
@@ -276,6 +331,21 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
                 _gl.TexImage2D(TextureTarget.Texture2D, 0, InternalFormat.Rgba, (uint)image.Width, (uint)image.Height, 0, PixelFormat.Rgba, PixelType.UnsignedByte, pixels);
             _gl.GenerateMipmap(TextureTarget.Texture2D);
             _textures.Add(fileName, texture);
+
+            if (string.Equals(fileName, "blue0.jpg", StringComparison.OrdinalIgnoreCase))
+            {
+                var grayData = LabyrinthTextureLoader.CreateGrayscaleHighlightCopy(image.Data);
+                var grayTexture = _gl.GenTexture();
+                _gl.BindTexture(TextureTarget.Texture2D, grayTexture);
+                _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.LinearMipmapLinear);
+                _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
+                _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
+                _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
+                fixed (byte* grayPixels = grayData)
+                    _gl.TexImage2D(TextureTarget.Texture2D, 0, InternalFormat.Rgba, (uint)image.Width, (uint)image.Height, 0, PixelFormat.Rgba, PixelType.UnsignedByte, grayPixels);
+                _gl.GenerateMipmap(TextureTarget.Texture2D);
+                _textures.Add("diamond_gray", grayTexture);
+            }
         }
         _gl.BindTexture(TextureTarget.Texture2D, 0);
     }
@@ -303,12 +373,13 @@ void main()
 uniform sampler2D uTexture;
 uniform bool uUseTexture;
 uniform float uAlpha;
+uniform vec3 uTint;
 in vec2 vTexCoord;
 in vec3 vColor;
 out vec4 FragColor;
 void main()
 {
-    vec4 color = vec4(vColor, uAlpha);
+    vec4 color = vec4(vColor * uTint, uAlpha);
     FragColor = uUseTexture ? color * texture(uTexture, vTexCoord) : color;
 }";
 
@@ -357,6 +428,10 @@ void main()
         _gl.DeleteVertexArray(_diamondVao);
         _gl.DeleteBuffer(_alienVbo);
         _gl.DeleteVertexArray(_alienVao);
+        _gl.DeleteBuffer(_alienLeftArmVbo);
+        _gl.DeleteVertexArray(_alienLeftArmVao);
+        _gl.DeleteBuffer(_alienRightArmVbo);
+        _gl.DeleteVertexArray(_alienRightArmVao);
         _gl.DeleteBuffer(_beamVbo);
         _gl.DeleteVertexArray(_beamVao);
         _gl.DeleteBuffer(_ringVbo);

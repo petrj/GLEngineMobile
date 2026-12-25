@@ -71,6 +71,33 @@ internal static class LabyrinthTextureLoader
         return ImageResult.FromStream(memory, ColorComponents.RedGreenBlueAlpha);
     }
 
+    internal static byte[] CreateGrayscaleHighlightCopy(byte[] rgba)
+    {
+        var result = new byte[rgba.Length];
+        var minL = 255f;
+        var maxL = 0f;
+        for (var i = 0; i < rgba.Length; i += 4)
+        {
+            var l = 0.299f * rgba[i] + 0.587f * rgba[i + 1] + 0.114f * rgba[i + 2];
+            if (l < minL) minL = l;
+            if (l > maxL) maxL = l;
+        }
+
+        var range = MathF.Max(maxL - minL, 1f);
+        for (var i = 0; i < rgba.Length; i += 4)
+        {
+            var l = 0.299f * rgba[i] + 0.587f * rgba[i + 1] + 0.114f * rgba[i + 2];
+            var normalized = (l - minL) / range;
+            var bright = (byte)Math.Clamp((0.40f + 0.60f * normalized) * 255f, 0f, 255f);
+            result[i] = bright;
+            result[i + 1] = bright;
+            result[i + 2] = bright;
+            result[i + 3] = rgba[i + 3];
+        }
+
+        return result;
+    }
+
     private static void FlipVertically(byte[] pixels, int width, int height)
     {
         var rowLength = width * 4;
