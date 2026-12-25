@@ -1,9 +1,10 @@
-using System;
-using System.Diagnostics;
+using Silk.NET.GLFW;
 using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.OpenGL;
 using Silk.NET.Windowing;
+using System;
+using System.Diagnostics;
 using ISilkWindow = Silk.NET.Windowing.IWindow;
 using SilkWindow = Silk.NET.Windowing.Window;
 
@@ -25,6 +26,7 @@ public class SilkGlWindow : IDisposable
     private IInputContext? _inputContext;
     private LabyrinthGlRenderer? _labyrinthRenderer;
     private SpaceDemoGlRenderer? _spaceRenderer;
+    private HeaderOverlayRenderer? _headerOverlay;
     private GameSceneMode? _activeSceneMode;
     private Thread? _renderThread;
     public LabyrinthGame Game { get; } = new();
@@ -39,6 +41,10 @@ public class SilkGlWindow : IDisposable
     public event Action<WindowStats>? StatsUpdated;
     public event Action<string>? StateChanged;
     public event Action<bool>? RunningStateChanged;
+
+    private Timer? _moveTimer = null;
+    private Dictionary<Key, bool> _keyStates = new();
+    private readonly object _keyLock = new object();
 
     public bool IsRunning
     {
@@ -71,6 +77,83 @@ public class SilkGlWindow : IDisposable
                 IsBackground = true
             };
             _renderThread.Start();
+
+            _moveTimer = new Timer(_ => MoveTimer() , null, TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(50));
+        }
+    }
+
+    private void MoveTimer()
+    {
+        lock (_keyLock)
+        {
+
+
+            foreach (var key in _keyStates.Keys.ToList())
+            {
+                if (_keyStates[key] || key == Key.Unknown)
+                {
+                    continue;
+                }
+
+                if (SceneMode == GameSceneMode.SpaceDemo)
+                {
+                    switch (key)
+                    {
+                        case Key.W:
+                        case Key.Up:
+                            Space.Rotate(0, -5f);
+                            break;
+                        case Key.S:
+                        case Key.Down:
+                            Space.Rotate(0, 5f);
+                            break;
+                        case Key.A:
+                        case Key.Left:
+                            Space.Rotate(-5f, 0);
+                            break;
+                        case Key.D:
+                        case Key.Right:
+                            Space.Rotate(5f, 0);
+                            break;
+                        case Key.Q:
+                            Space.Zoom(-1f);
+                            break;
+                        case Key.E:
+                            Space.Zoom(1f);
+                            break;
+                    }
+                    return;
+                }
+
+                if (SceneMode == GameSceneMode.Labyrinth)
+                {
+                    switch (key)
+                    {
+                        case Key.W:
+                        case Key.Up:
+                            Game.MoveForward(-0.1f);
+                            break;
+                        case Key.S:
+                        case Key.Down:
+                            Game.MoveForward(0.1f);
+                            break;
+                        case Key.A:
+                        case Key.Left:
+                            Game.Rotate(-9f);
+                            break;
+                        case Key.D:
+                        case Key.Right:
+                            Game.Rotate(9f);
+                            break;
+                        case Key.Q:
+                            Game.MoveSideways(-0.18f);
+                            break;
+                        case Key.E:
+                            Game.MoveSideways(0.18f);
+                            break;
+                    }
+                }
+            }
         }
     }
 
@@ -134,7 +217,10 @@ public class SilkGlWindow : IDisposable
             if (_inputContext != null)
             {
                 foreach (var keyboard in _inputContext.Keyboards)
+                {
                     keyboard.KeyDown -= OnKeyDown;
+                    keyboard.KeyUp -= OnKeyUp;
+                }
                 _inputContext.Dispose();
                 _inputContext = null;
             }
@@ -186,9 +272,13 @@ public class SilkGlWindow : IDisposable
         _gl.ClearColor(0.10f, 0.12f, 0.16f, 1.0f); // Sleek modern dark slate background
 
         EnsureSceneRenderer();
+        _headerOverlay = new HeaderOverlayRenderer(_gl);
         _inputContext = _window.CreateInput();
         foreach (var keyboard in _inputContext.Keyboards)
+        {
             keyboard.KeyDown += OnKeyDown;
+            keyboard.KeyUp += OnKeyUp;
+        }
 
         _fpsStopwatch.Start();
         NotifyState($"OpenGL context active - {SceneMode} ready");
@@ -216,6 +306,7 @@ public class SilkGlWindow : IDisposable
             _spaceRenderer?.Render(_window);
         else
             _labyrinthRenderer?.Render(_window);
+        _headerOverlay?.Render(_window, SceneMode, Game);
 
         // Measure FPS and marshal statistics to MAUI UI thread
         _frameCount++;
@@ -275,62 +366,19 @@ public class SilkGlWindow : IDisposable
         _activeSceneMode = SceneMode;
     }
 
+    private void OnKeyUp(IKeyboard keyboard, Key key, int keyCode)
+    {
+        lock (_keyLock)
+        {
+            _keyStates[key] = false;
+        }
+    }
+
     private void OnKeyDown(IKeyboard keyboard, Key key, int keyCode)
     {
-        if (SceneMode == GameSceneMode.SpaceDemo)
+        lock (_keyLock)
         {
-            switch (key)
-            {
-                case Key.W:
-                case Key.Up:
-                    Space.Rotate(0, -5f);
-                    break;
-                case Key.S:
-                case Key.Down:
-                    Space.Rotate(0, 5f);
-                    break;
-                case Key.A:
-                case Key.Left:
-                    Space.Rotate(-5f, 0);
-                    break;
-                case Key.D:
-                case Key.Right:
-                    Space.Rotate(5f, 0);
-                    break;
-                case Key.Q:
-                    Space.Zoom(-1f);
-                    break;
-                case Key.E:
-                    Space.Zoom(1f);
-                    break;
-            }
-            return;
-        }
-
-        switch (key)
-        {
-            case Key.W:
-            case Key.Up:
-                Game.MoveForward(0.18f);
-                break;
-            case Key.S:
-            case Key.Down:
-                Game.MoveForward(-0.18f);
-                break;
-            case Key.A:
-            case Key.Left:
-                Game.Rotate(9f);
-                break;
-            case Key.D:
-            case Key.Right:
-                Game.Rotate(-9f);
-                break;
-            case Key.Q:
-                Game.MoveSideways(-0.18f);
-                break;
-            case Key.E:
-                Game.MoveSideways(0.18f);
-                break;
+            _keyStates[key] = true;
         }
     }
 
@@ -340,8 +388,10 @@ public class SilkGlWindow : IDisposable
         {
             _labyrinthRenderer?.Dispose();
             _spaceRenderer?.Dispose();
+            _headerOverlay?.Dispose();
             _labyrinthRenderer = null;
             _spaceRenderer = null;
+            _headerOverlay = null;
             _activeSceneMode = null;
 
             _gl?.UseProgram(0);
