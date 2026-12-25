@@ -67,8 +67,15 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, 0);
     }
 
-    public OverlayControlButton HitTest(ISilkWindow window, float windowX, float windowY)
+    public OverlayControlButton HitTest(
+        ISilkWindow window,
+        float windowX,
+        float windowY,
+        bool showOnScreenControls = true)
     {
+        if (!showOnScreenControls)
+            return OverlayControlButton.None;
+
         var width = (float)window.Size.X;
         var height = (float)window.Size.Y;
         if (width <= 0 || height <= 0)
@@ -86,7 +93,12 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
         return OverlayControlButton.None;
     }
 
-    public void Render(ISilkWindow window, GameSceneMode sceneMode, LabyrinthGame game, OverlayControlButton activeButton = OverlayControlButton.None)
+    public void Render(
+        ISilkWindow window,
+        GameSceneMode sceneMode,
+        LabyrinthGame game,
+        OverlayControlButton activeButton = OverlayControlButton.None,
+        bool showOnScreenControls = true)
     {
         var size = window.FramebufferSize;
         if (size.X <= 0 || size.Y <= 0)
@@ -144,12 +156,15 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
         var arrowColor = new Vector4(1f, 1f, 1f, 0.96f);
         var borderThickness = MathF.Max(1.5f * dpiScale, 1f);
 
-        foreach (var rect in GetButtonRects(width, height, dpiScale))
+        if (showOnScreenControls)
         {
-            var isPressed = rect.Button == activeButton;
-            AddRect(_rectVertices, rect.X, rect.Y, rect.Size, rect.Size, isPressed ? pressedBg : idleBg);
-            AddRectOutline(_rectVertices, rect.X, rect.Y, rect.Size, rect.Size, borderThickness, borderColor);
-            AddArrow(_rectVertices, rect, arrowColor);
+            foreach (var rect in GetButtonRects(width, height, dpiScale))
+            {
+                var isPressed = rect.Button == activeButton;
+                AddRect(_rectVertices, rect.X, rect.Y, rect.Size, rect.Size, isPressed ? pressedBg : idleBg);
+                AddRectOutline(_rectVertices, rect.X, rect.Y, rect.Size, rect.Size, borderThickness, borderColor);
+                AddArrow(_rectVertices, rect, arrowColor);
+            }
         }
 
         var depthWasEnabled = _gl.IsEnabled(EnableCap.DepthTest);

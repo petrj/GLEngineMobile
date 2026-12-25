@@ -180,6 +180,26 @@
                                     </VisualStateGroup>
                                 </VisualStateManager.VisualStateGroups>
                             </Button>
+
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <CheckBox x:Name="ShowOnScreenControlsCheckBox"
+                                          Grid.Column="0"
+                                          IsChecked="True"
+                                          Color="#22D3EE"
+                                          VerticalOptions="Center"
+                                          SemanticProperties.Description="Show or hide the on-screen game controls" />
+                                <VerticalStackLayout Grid.Column="1"
+                                                     Spacing="2"
+                                                     VerticalOptions="Center">
+                                    <Label Text="Show on-screen controls"
+                                           FontSize="14"
+                                           FontAttributes="Bold"
+                                           TextColor="#E2E8F0" />
+                                    <Label Text="Turn off when using a keyboard or gamepad."
+                                           FontSize="11"
+                                           TextColor="#94A3B8" />
+                                </VerticalStackLayout>
+                            </Grid>
                         </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>

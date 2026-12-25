@@ -28,11 +28,17 @@ public class SilkGlWindow : IDisposable
     private HeaderOverlayRenderer? _headerOverlay;
     private OverlayControlButton _activeOverlayButton = OverlayControlButton.None;
     private bool _isPointerDown;
+    private volatile bool _showOnScreenControls = true;
     private GameSceneMode? _activeSceneMode;
     private Thread? _renderThread;
     public LabyrinthGame Game { get; } = new();
     public SpaceDemoModel Space { get; } = new();
     public GameSceneMode SceneMode { get; private set; } = GameSceneMode.Labyrinth;
+    public bool ShowOnScreenControls
+    {
+        get => _showOnScreenControls;
+        set => _showOnScreenControls = value;
+    }
     private readonly LabyrinthSoundPlayer _soundPlayer = new();
     private readonly object _lock = new();
     private volatile bool _isClosingRequested = false;
@@ -326,7 +332,7 @@ public class SilkGlWindow : IDisposable
             _spaceRenderer?.Render(_window);
         else
             _labyrinthRenderer?.Render(_window);
-        _headerOverlay?.Render(_window, SceneMode, Game, _activeOverlayButton);
+        _headerOverlay?.Render(_window, SceneMode, Game, _activeOverlayButton, _showOnScreenControls);
 
         // Measure FPS and marshal statistics to MAUI UI thread
         _frameCount++;
@@ -404,11 +410,18 @@ public class SilkGlWindow : IDisposable
 
     private void OnMouseDown(IMouse mouse, Silk.NET.Input.MouseButton button)
     {
-        if (button != Silk.NET.Input.MouseButton.Left || _window == null || _headerOverlay == null)
+        if (button != Silk.NET.Input.MouseButton.Left ||
+            !_showOnScreenControls ||
+            _window == null ||
+            _headerOverlay == null)
             return;
 
         _isPointerDown = true;
-        _activeOverlayButton = _headerOverlay.HitTest(_window, mouse.Position.X, mouse.Position.Y);
+        _activeOverlayButton = _headerOverlay.HitTest(
+            _window,
+            mouse.Position.X,
+            mouse.Position.Y,
+            _showOnScreenControls);
     }
 
     private void OnMouseUp(IMouse mouse, Silk.NET.Input.MouseButton button)
@@ -422,14 +435,20 @@ public class SilkGlWindow : IDisposable
 
     private void OnMouseMove(IMouse mouse, System.Numerics.Vector2 position)
     {
-        if (!_isPointerDown || _window == null || _headerOverlay == null)
+        if (!_isPointerDown || !_showOnScreenControls || _window == null || _headerOverlay == null)
             return;
 
-        _activeOverlayButton = _headerOverlay.HitTest(_window, position.X, position.Y);
+        _activeOverlayButton = _headerOverlay.HitTest(_window, position.X, position.Y, _showOnScreenControls);
     }
 
     private void ApplyOverlayButton(double deltaSeconds)
     {
+        if (!_showOnScreenControls)
+        {
+            _activeOverlayButton = OverlayControlButton.None;
+            return;
+        }
+
         var button = _activeOverlayButton;
         if (button == OverlayControlButton.None)
             return;

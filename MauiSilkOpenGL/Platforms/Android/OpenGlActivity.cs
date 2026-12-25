@@ -92,6 +92,7 @@ public class OpenGlActivity : AndroidActivity
         rootLayout.AddView(_glSurfaceView, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent));
+        var showOnScreenControls = Intent?.GetBooleanExtra("showOnScreenControls", true) ?? true;
 
         // Compact single-row header overlay (title + objective on left, compact close button on right)
         var basePadH = Dp(12);
@@ -172,7 +173,7 @@ public class OpenGlActivity : AndroidActivity
             Gravity = GravityFlags.Top
         };
         rootLayout.AddView(_headerLayout, headerParams);
-        AddMovementControls(rootLayout, basePadH, basePadV);
+        AddMovementControls(rootLayout, basePadH, basePadV, showOnScreenControls);
         SetupControlLoop();
 
         SetContentView(rootLayout);
@@ -235,7 +236,11 @@ public class OpenGlActivity : AndroidActivity
         return MathF.Sqrt(dx * dx + dy * dy);
     }
 
-    private void AddMovementControls(FrameLayout rootLayout, int headerBasePadH, int headerBasePadV)
+    private void AddMovementControls(
+        FrameLayout rootLayout,
+        int headerBasePadH,
+        int headerBasePadV,
+        bool showOnScreenControls)
     {
         var buttonSize = Dp(62);
         var gap = Dp(4);
@@ -245,7 +250,8 @@ public class OpenGlActivity : AndroidActivity
         // Left thumb cluster (bottom-left): Forward above Backward
         var leftCluster = new LinearLayout(this)
         {
-            Orientation = Orientation.Vertical
+            Orientation = Orientation.Vertical,
+            Visibility = showOnScreenControls ? ViewStates.Visible : ViewStates.Gone
         };
         var forwardButton = CreateHoldButton("\u25B2", TouchControlAction.Forward);
         var backwardButton = CreateHoldButton("\u25BC", TouchControlAction.Backward);
@@ -274,7 +280,8 @@ public class OpenGlActivity : AndroidActivity
         // Right thumb cluster (bottom-right): Turn Left beside Turn Right
         var rightCluster = new LinearLayout(this)
         {
-            Orientation = Orientation.Horizontal
+            Orientation = Orientation.Horizontal,
+            Visibility = showOnScreenControls ? ViewStates.Visible : ViewStates.Gone
         };
         var leftButton = CreateHoldButton("\u25C0", TouchControlAction.Left);
         var rightButton = CreateHoldButton("\u25B6", TouchControlAction.Right);
