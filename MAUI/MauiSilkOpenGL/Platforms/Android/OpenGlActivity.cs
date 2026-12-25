@@ -4,8 +4,10 @@ using System.Diagnostics;
 using Android.App;
 using Android.Content.PM;
 using Android.Graphics;
+using Android.Graphics.Drawables;
 using Android.Opengl;
 using Android.OS;
+using Android.Util;
 using Android.Views;
 using Android.Widget;
 using Java.Nio;
@@ -26,10 +28,29 @@ public class OpenGlActivity : AndroidActivity
     private GameSceneMode _sceneMode;
     private GLSurfaceView? _glSurfaceView;
     private TextView? _objectiveLabel;
+    private Handler? _controlHandler;
+    private Java.Lang.Runnable? _controlTick;
+    private readonly Stopwatch _controlClock = Stopwatch.StartNew();
+    private double _lastControlTime;
+    private TouchControlAction _activeControls = TouchControlAction.None;
+    private readonly Dictionary<TouchControlAction, global::Android.Widget.Button> _controlButtons = new();
+    private int _lastLevel = -1;
+    private int _lastCollected = -1;
+    private bool _lastExitUnlocked;
     private float _lastTouchX;
     private float _lastTouchY;
     private float _lastPinchDistance;
     private bool _isPinching;
+
+    [Flags]
+    private enum TouchControlAction
+    {
+        None = 0,
+        Forward = 1,
+        Backward = 2,
+        Left = 4,
+        Right = 8
+    }
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -50,12 +71,13 @@ public class OpenGlActivity : AndroidActivity
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent));
 
-        // Header overlay
+        // Header overlay (compact in landscape for handheld play)
+        var isLandscape = Resources?.Configuration?.Orientation == global::Android.Content.Res.Orientation.Landscape;
         var headerLayout = new LinearLayout(this)
         {
             Orientation = Orientation.Vertical
         };
-        headerLayout.SetPadding(40, 60, 40, 30);
+        headerLayout.SetPadding(Dp(isLandscape ? 20 : 16), Dp(isLandscape ? 10 : 20), Dp(isLandscape ? 20 : 16), Dp(isLandscape ? 8 : 12));
         headerLayout.SetBackgroundColor(global::Android.Graphics.Color.Argb(180, 15, 23, 42)); // Slate dark with opacity
 
         var titleLabel = new TextView(this)
@@ -111,6 +133,7 @@ public class OpenGlActivity : AndroidActivity
         };
         rootLayout.AddView(headerLayout, headerParams);
         AddMovementControls(rootLayout);
+        SetupControlLoop();
 
         SetContentView(rootLayout);
     }
@@ -174,55 +197,193 @@ public class OpenGlActivity : AndroidActivity
 
     private void AddMovementControls(FrameLayout rootLayout)
     {
-        var controls = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        controls.SetPadding(20, 12, 20, 24);
-        controls.SetBackgroundColor(global::Android.Graphics.Color.Argb(160, 15, 23, 42));
-        if (_sceneMode == GameSceneMode.SpaceDemo)
-        {
-            AddButtonRow(controls,
-                ("Tilt up", () => _space.Rotate(0, -6f)),
-                ("Zoom in", () => _space.Zoom(-2f)),
-                ("Tilt down", () => _space.Rotate(0, 6f)));
-            AddButtonRow(controls,
-                ("Turn left", () => _space.Rotate(-8f, 0)),
-                ("Zoom out", () => _space.Zoom(2f)),
-                ("Turn right", () => _space.Rotate(8f, 0)));
-        }
-        else
-        {
-            AddButtonRow(controls,
-                ("Turn left", () => _game.Rotate(12f)),
-                ("Forward", () => _game.MoveForward(0.18f)),
-                ("Turn right", () => _game.Rotate(-12f)));
-            AddButtonRow(controls,
-                ("Strafe left", () => _game.MoveSideways(-0.18f)),
-                ("Back", () => _game.MoveForward(-0.18f)),
-                ("Strafe right", () => _game.MoveSideways(0.18f)));
-        }
+        var buttonSize = Dp(62);
+        var gap = Dp(12);
+        var sideMargin = Dp(20);
+        var bottomMargin = Dp(20);
 
-        var layoutParams = new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent,
+        // Left thumb cluster (bottom-left): Forward above Backward
+        var leftCluster = new LinearLayout(this)
+        {
+            Orientation = Orientation.Vertical
+        };
+        leftCluster.AddView(
+            CreateHoldButton("\u25B2", TouchControlAction.Forward),
+            new LinearLayout.LayoutParams(buttonSize, buttonSize) { BottomMargin = gap });
+        leftCluster.AddView(
+            CreateHoldButton("\u25BC", TouchControlAction.Backward),
+            new LinearLayout.LayoutParams(buttonSize, buttonSize));
+
+        var leftParams = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent,
             ViewGroup.LayoutParams.WrapContent)
         {
-            Gravity = GravityFlags.Bottom
+            Gravity = GravityFlags.Bottom | GravityFlags.Left,
+            LeftMargin = sideMargin,
+            BottomMargin = bottomMargin
         };
-        rootLayout.AddView(controls, layoutParams);
+        rootLayout.AddView(leftCluster, leftParams);
+
+        // Right thumb cluster (bottom-right): Turn Left beside Turn Right
+        var rightCluster = new LinearLayout(this)
+        {
+            Orientation = Orientation.Horizontal
+        };
+        rightCluster.AddView(
+            CreateHoldButton("\u25C0", TouchControlAction.Left),
+            new LinearLayout.LayoutParams(buttonSize, buttonSize) { RightMargin = gap });
+        rightCluster.AddView(
+            CreateHoldButton("\u25B6", TouchControlAction.Right),
+            new LinearLayout.LayoutParams(buttonSize, buttonSize));
+
+        var rightParams = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent,
+            ViewGroup.LayoutParams.WrapContent)
+        {
+            Gravity = GravityFlags.Bottom | GravityFlags.Right,
+            RightMargin = sideMargin,
+            BottomMargin = bottomMargin
+        };
+        rootLayout.AddView(rightCluster, rightParams);
+
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+        {
+            rootLayout.SetOnApplyWindowInsetsListener(new SafeAreaInsetsListener((left, bottom, right) =>
+            {
+                leftParams.LeftMargin = sideMargin + left;
+                leftParams.BottomMargin = bottomMargin + bottom;
+                leftCluster.LayoutParameters = leftParams;
+
+                rightParams.RightMargin = sideMargin + right;
+                rightParams.BottomMargin = bottomMargin + bottom;
+                rightCluster.LayoutParameters = rightParams;
+            }));
+        }
     }
 
-    private void AddButtonRow(LinearLayout parent, params (string Text, Action Move)[] actions)
+    private global::Android.Widget.Button CreateHoldButton(string label, TouchControlAction action)
     {
-        var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        foreach (var (text, move) in actions)
+        var button = new global::Android.Widget.Button(this)
         {
-            var button = new global::Android.Widget.Button(this) { Text = text, TextSize = 12 };
-            button.Click += (_, _) =>
+            Text = label,
+            TextSize = 22,
+            Background = CreateButtonBackground(pressed: false)
+        };
+        button.SetTextColor(global::Android.Graphics.Color.White);
+        button.SetPadding(0, 0, 0, 0);
+        button.SetAllCaps(false);
+        button.Elevation = Dp(4);
+
+        button.Touch += (_, e) =>
+        {
+            var motion = e.Event;
+            if (motion == null)
+                return;
+
+            switch (motion.ActionMasked)
             {
-                move();
-                UpdateObjective();
-            };
-            row.AddView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+                case MotionEventActions.Down:
+                case MotionEventActions.PointerDown:
+                    _activeControls |= action;
+                    button.Background = CreateButtonBackground(pressed: true);
+                    break;
+                case MotionEventActions.Up:
+                case MotionEventActions.PointerUp:
+                case MotionEventActions.Cancel:
+                    _activeControls &= ~action;
+                    button.Background = CreateButtonBackground(pressed: false);
+                    break;
+            }
+
+            e.Handled = true;
+        };
+
+        _controlButtons[action] = button;
+        return button;
+    }
+
+    private GradientDrawable CreateButtonBackground(bool pressed)
+    {
+        var drawable = new GradientDrawable();
+        drawable.SetShape(ShapeType.Rectangle);
+        drawable.SetCornerRadius(Dp(14));
+        drawable.SetColor(pressed
+            ? global::Android.Graphics.Color.Argb(220, 37, 99, 235)
+            : global::Android.Graphics.Color.Argb(155, 15, 23, 42));
+        drawable.SetStroke(Dp(1.5f), global::Android.Graphics.Color.Argb(145, 148, 163, 184));
+        return drawable;
+    }
+
+    private void SetupControlLoop()
+    {
+        _controlHandler = new Handler(Looper.MainLooper!);
+        _controlTick = new Java.Lang.Runnable(() =>
+        {
+            ApplyActiveControls();
+            _controlHandler?.PostDelayed(_controlTick!, 33);
+        });
+    }
+
+    private void ApplyActiveControls()
+    {
+        var now = _controlClock.Elapsed.TotalSeconds;
+        var dt = (float)Math.Clamp(now - _lastControlTime, 0.0, 0.1);
+        _lastControlTime = now;
+
+        var controls = _activeControls;
+        if (controls == TouchControlAction.None || dt <= 0f)
+            return;
+
+        if (_sceneMode == GameSceneMode.SpaceDemo)
+        {
+            const float tiltSpeed = 55f;
+            const float turnSpeed = 75f;
+            if ((controls & TouchControlAction.Forward) != 0) _space.Rotate(0, -tiltSpeed * dt);
+            if ((controls & TouchControlAction.Backward) != 0) _space.Rotate(0, tiltSpeed * dt);
+            if ((controls & TouchControlAction.Left) != 0) _space.Rotate(-turnSpeed * dt, 0);
+            if ((controls & TouchControlAction.Right) != 0) _space.Rotate(turnSpeed * dt, 0);
+            return;
         }
-        parent.AddView(row);
+
+        const float moveSpeed = 1.15f;
+        const float rotateSpeed = 95f;
+        if ((controls & TouchControlAction.Forward) != 0) _game.MoveForward(moveSpeed * dt);
+        if ((controls & TouchControlAction.Backward) != 0) _game.MoveForward(-moveSpeed * dt);
+        if ((controls & TouchControlAction.Left) != 0) _game.Rotate(rotateSpeed * dt);
+        if ((controls & TouchControlAction.Right) != 0) _game.Rotate(-rotateSpeed * dt);
+
+        if (_game.Level != _lastLevel || _game.Collected != _lastCollected || _game.ExitUnlocked != _lastExitUnlocked)
+            UpdateObjective();
+    }
+
+    private void ResetControls()
+    {
+        _activeControls = TouchControlAction.None;
+        foreach (var button in _controlButtons.Values)
+            button.Background = CreateButtonBackground(pressed: false);
+    }
+
+    private int Dp(float value) =>
+        (int)MathF.Round(TypedValue.ApplyDimension(ComplexUnitType.Dip, value, Resources?.DisplayMetrics));
+
+    private sealed class SafeAreaInsetsListener : Java.Lang.Object, global::Android.Views.View.IOnApplyWindowInsetsListener
+    {
+        private readonly Action<int, int, int> _onInsets;
+
+        public SafeAreaInsetsListener(Action<int, int, int> onInsets)
+        {
+            _onInsets = onInsets;
+        }
+
+        public WindowInsets OnApplyWindowInsets(global::Android.Views.View v, WindowInsets insets)
+        {
+            if (OperatingSystem.IsAndroidVersionAtLeast(30))
+            {
+                var safe = insets.GetInsets(WindowInsets.Type.SystemBars() | WindowInsets.Type.DisplayCutout());
+                _onInsets(safe.Left, safe.Bottom, safe.Right);
+            }
+            return insets;
+        }
     }
 
     private void UpdateObjective()
@@ -232,24 +393,33 @@ public class OpenGlActivity : AndroidActivity
 
         if (_sceneMode == GameSceneMode.SpaceDemo)
         {
-            _objectiveLabel.Text = "Enterprise in orbit · drag controls below to explore";
+            _objectiveLabel.Text = "Enterprise in orbit · use corner buttons or drag";
             return;
         }
 
+        _lastLevel = _game.Level;
+        _lastCollected = _game.Collected;
+        _lastExitUnlocked = _game.ExitUnlocked;
         var objective = _game.ExitUnlocked ? "Exit unlocked" : "Collect diamonds";
-        _objectiveLabel.Text = $"Level {_game.Level}  |  {_game.Collected}/{_game.DiamondGoal}  |  {objective}";
+        _objectiveLabel.Text = $"Level {_lastLevel}  |  {_lastCollected}/{_game.DiamondGoal}  |  {objective}";
     }
 
     protected override void OnResume()
     {
         base.OnResume();
         _glSurfaceView?.OnResume();
+        _lastControlTime = _controlClock.Elapsed.TotalSeconds;
+        if (_controlTick != null)
+            _controlHandler?.Post(_controlTick);
     }
 
     protected override void OnPause()
     {
-        base.OnPause();
+        if (_controlTick != null)
+            _controlHandler?.RemoveCallbacks(_controlTick);
+        ResetControls();
         _glSurfaceView?.OnPause();
+        base.OnPause();
     }
 }
 

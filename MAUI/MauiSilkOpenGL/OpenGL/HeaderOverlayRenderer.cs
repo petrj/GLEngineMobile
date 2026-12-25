@@ -6,13 +6,26 @@ using ISilkWindow = Silk.NET.Windowing.IWindow;
 
 namespace MauiSilkOpenGL.OpenGL;
 
+internal enum OverlayControlButton
+{
+    None = 0,
+    Forward = 1,
+    Backward = 2,
+    Left = 3,
+    Right = 4
+}
+
 internal sealed unsafe class HeaderOverlayRenderer : IDisposable
 {
     private const int FloatsPerVertex = 8; // x, y, u, v, r, g, b, a
     private const int RegularWeight = 0;
     private const int SemiboldWeight = 1;
+    private const float ButtonSizeLogical = 56f;
+    private const float ButtonGapLogical = 10f;
+    private const float ButtonMarginLogical = 20f;
 
     private readonly record struct GlyphInfo(float U0, float V0, float U1, float V1, float Width, float Height, float Advance);
+    private readonly record struct ButtonRect(OverlayControlButton Button, float X, float Y, float Size);
 
     private readonly GL _gl;
     private readonly uint _program;
@@ -54,7 +67,26 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, 0);
     }
 
-    public void Render(ISilkWindow window, GameSceneMode sceneMode, LabyrinthGame game)
+    public OverlayControlButton HitTest(ISilkWindow window, float windowX, float windowY)
+    {
+        var width = (float)window.Size.X;
+        var height = (float)window.Size.Y;
+        if (width <= 0 || height <= 0)
+            return OverlayControlButton.None;
+
+        foreach (var rect in GetButtonRects(width, height, scale: 1f))
+        {
+            if (windowX >= rect.X && windowX <= rect.X + rect.Size &&
+                windowY >= rect.Y && windowY <= rect.Y + rect.Size)
+            {
+                return rect.Button;
+            }
+        }
+
+        return OverlayControlButton.None;
+    }
+
+    public void Render(ISilkWindow window, GameSceneMode sceneMode, LabyrinthGame game, OverlayControlButton activeButton = OverlayControlButton.None)
     {
         var size = window.FramebufferSize;
         if (size.X <= 0 || size.Y <= 0)
@@ -104,6 +136,21 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
         AddText(subtitle, RegularWeight, padX, cursorY, subtitleScale, new Vector4(148f / 255f, 163f / 255f, 184f / 255f, 1f));
         cursorY += subtitleLineH + gap2;
         AddText(objective, SemiboldWeight, padX, cursorY, objectiveScale, objectiveColor);
+
+        // Corner touch/click controls (bottom-left: Forward/Backward; bottom-right: Left/Right)
+        var idleBg = new Vector4(15f / 255f, 23f / 255f, 42f / 255f, 0.62f);
+        var pressedBg = new Vector4(37f / 255f, 99f / 255f, 235f / 255f, 0.85f);
+        var borderColor = new Vector4(148f / 255f, 163f / 255f, 184f / 255f, 0.60f);
+        var arrowColor = new Vector4(1f, 1f, 1f, 0.96f);
+        var borderThickness = MathF.Max(1.5f * dpiScale, 1f);
+
+        foreach (var rect in GetButtonRects(width, height, dpiScale))
+        {
+            var isPressed = rect.Button == activeButton;
+            AddRect(_rectVertices, rect.X, rect.Y, rect.Size, rect.Size, isPressed ? pressedBg : idleBg);
+            AddRectOutline(_rectVertices, rect.X, rect.Y, rect.Size, rect.Size, borderThickness, borderColor);
+            AddArrow(_rectVertices, rect, arrowColor);
+        }
 
         var depthWasEnabled = _gl.IsEnabled(EnableCap.DepthTest);
         var blendWasEnabled = _gl.IsEnabled(EnableCap.Blend);
@@ -174,6 +221,69 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
 
             penX += glyph.Advance * scale;
         }
+    }
+
+    private static ButtonRect[] GetButtonRects(float width, float height, float scale)
+    {
+        var size = ButtonSizeLogical * scale;
+        var gap = ButtonGapLogical * scale;
+        var margin = ButtonMarginLogical * scale;
+
+        var leftX = margin;
+        var bottomY = height - margin - size;
+
+        var rightX = width - margin - size;
+        return
+        [
+            new ButtonRect(OverlayControlButton.Forward, leftX, bottomY - size - gap, size),
+            new ButtonRect(OverlayControlButton.Backward, leftX, bottomY, size),
+            new ButtonRect(OverlayControlButton.Left, rightX - size - gap, bottomY, size),
+            new ButtonRect(OverlayControlButton.Right, rightX, bottomY, size)
+        ];
+    }
+
+    private static void AddRectOutline(List<float> vertices, float x, float y, float w, float h, float thickness, Vector4 color)
+    {
+        AddRect(vertices, x, y, w, thickness, color);
+        AddRect(vertices, x, y + h - thickness, w, thickness, color);
+        AddRect(vertices, x, y + thickness, thickness, h - thickness * 2f, color);
+        AddRect(vertices, x + w - thickness, y + thickness, thickness, h - thickness * 2f, color);
+    }
+
+    private static void AddArrow(List<float> vertices, ButtonRect rect, Vector4 color)
+    {
+        var cx = rect.X + rect.Size * 0.5f;
+        var cy = rect.Y + rect.Size * 0.5f;
+        var r = rect.Size * 0.22f;
+
+        Vector2 a, b, c;
+        switch (rect.Button)
+        {
+            case OverlayControlButton.Forward:
+                a = new Vector2(cx, cy - r);
+                b = new Vector2(cx + r, cy + r * 0.85f);
+                c = new Vector2(cx - r, cy + r * 0.85f);
+                break;
+            case OverlayControlButton.Backward:
+                a = new Vector2(cx, cy + r);
+                b = new Vector2(cx - r, cy - r * 0.85f);
+                c = new Vector2(cx + r, cy - r * 0.85f);
+                break;
+            case OverlayControlButton.Left:
+                a = new Vector2(cx - r, cy);
+                b = new Vector2(cx + r * 0.85f, cy - r);
+                c = new Vector2(cx + r * 0.85f, cy + r);
+                break;
+            default:
+                a = new Vector2(cx + r, cy);
+                b = new Vector2(cx - r * 0.85f, cy + r);
+                c = new Vector2(cx - r * 0.85f, cy - r);
+                break;
+        }
+
+        AddVertex(vertices, a.X, a.Y, 0f, 0f, color);
+        AddVertex(vertices, b.X, b.Y, 0f, 0f, color);
+        AddVertex(vertices, c.X, c.Y, 0f, 0f, color);
     }
 
     private static void AddRect(List<float> vertices, float x, float y, float w, float h, Vector4 color)

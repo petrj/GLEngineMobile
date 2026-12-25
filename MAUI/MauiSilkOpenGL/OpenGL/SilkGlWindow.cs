@@ -27,6 +27,8 @@ public class SilkGlWindow : IDisposable
     private LabyrinthGlRenderer? _labyrinthRenderer;
     private SpaceDemoGlRenderer? _spaceRenderer;
     private HeaderOverlayRenderer? _headerOverlay;
+    private OverlayControlButton _activeOverlayButton = OverlayControlButton.None;
+    private bool _isPointerDown;
     private GameSceneMode? _activeSceneMode;
     private Thread? _renderThread;
     public LabyrinthGame Game { get; } = new();
@@ -221,6 +223,12 @@ public class SilkGlWindow : IDisposable
                     keyboard.KeyDown -= OnKeyDown;
                     keyboard.KeyUp -= OnKeyUp;
                 }
+                foreach (var mouse in _inputContext.Mice)
+                {
+                    mouse.MouseDown -= OnMouseDown;
+                    mouse.MouseUp -= OnMouseUp;
+                    mouse.MouseMove -= OnMouseMove;
+                }
                 _inputContext.Dispose();
                 _inputContext = null;
             }
@@ -274,6 +282,12 @@ public class SilkGlWindow : IDisposable
         EnsureSceneRenderer();
         _headerOverlay = new HeaderOverlayRenderer(_gl);
         _inputContext = _window.CreateInput();
+        foreach (var mouse in _inputContext.Mice)
+        {
+            mouse.MouseDown += OnMouseDown;
+            mouse.MouseUp += OnMouseUp;
+            mouse.MouseMove += OnMouseMove;
+        }
         foreach (var keyboard in _inputContext.Keyboards)
         {
             keyboard.KeyDown += OnKeyDown;
@@ -300,13 +314,14 @@ public class SilkGlWindow : IDisposable
 
         if (_gl == null || _window == null) return;
 
+        ApplyOverlayButton(deltaSeconds);
         EnsureSceneRenderer();
         _gl.Clear((uint)(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit));
         if (SceneMode == GameSceneMode.SpaceDemo)
             _spaceRenderer?.Render(_window);
         else
             _labyrinthRenderer?.Render(_window);
-        _headerOverlay?.Render(_window, SceneMode, Game);
+        _headerOverlay?.Render(_window, SceneMode, Game, _activeOverlayButton);
 
         // Measure FPS and marshal statistics to MAUI UI thread
         _frameCount++;
@@ -382,6 +397,80 @@ public class SilkGlWindow : IDisposable
         }
     }
 
+    private void OnMouseDown(IMouse mouse, Silk.NET.Input.MouseButton button)
+    {
+        if (button != Silk.NET.Input.MouseButton.Left || _window == null || _headerOverlay == null)
+            return;
+
+        _isPointerDown = true;
+        _activeOverlayButton = _headerOverlay.HitTest(_window, mouse.Position.X, mouse.Position.Y);
+    }
+
+    private void OnMouseUp(IMouse mouse, Silk.NET.Input.MouseButton button)
+    {
+        if (button != Silk.NET.Input.MouseButton.Left)
+            return;
+
+        _isPointerDown = false;
+        _activeOverlayButton = OverlayControlButton.None;
+    }
+
+    private void OnMouseMove(IMouse mouse, System.Numerics.Vector2 position)
+    {
+        if (!_isPointerDown || _window == null || _headerOverlay == null)
+            return;
+
+        _activeOverlayButton = _headerOverlay.HitTest(_window, position.X, position.Y);
+    }
+
+    private void ApplyOverlayButton(double deltaSeconds)
+    {
+        var button = _activeOverlayButton;
+        if (button == OverlayControlButton.None)
+            return;
+
+        var dt = Math.Clamp((float)deltaSeconds, 0f, 0.1f);
+        if (SceneMode == GameSceneMode.SpaceDemo)
+        {
+            const float tiltSpeed = 55f;
+            const float turnSpeed = 75f;
+            switch (button)
+            {
+                case OverlayControlButton.Forward:
+                    Space.Rotate(0, -tiltSpeed * dt);
+                    break;
+                case OverlayControlButton.Backward:
+                    Space.Rotate(0, tiltSpeed * dt);
+                    break;
+                case OverlayControlButton.Left:
+                    Space.Rotate(-turnSpeed * dt, 0);
+                    break;
+                case OverlayControlButton.Right:
+                    Space.Rotate(turnSpeed * dt, 0);
+                    break;
+            }
+            return;
+        }
+
+        const float moveSpeed = 1.15f;
+        const float rotateSpeed = 95f;
+        switch (button)
+        {
+            case OverlayControlButton.Forward:
+                Game.MoveForward(moveSpeed * dt);
+                break;
+            case OverlayControlButton.Backward:
+                Game.MoveForward(-moveSpeed * dt);
+                break;
+            case OverlayControlButton.Left:
+                Game.Rotate(rotateSpeed * dt);
+                break;
+            case OverlayControlButton.Right:
+                Game.Rotate(-rotateSpeed * dt);
+                break;
+        }
+    }
+
     private void CleanupGlBuffers()
     {
         lock (_lock)
@@ -392,6 +481,8 @@ public class SilkGlWindow : IDisposable
             _labyrinthRenderer = null;
             _spaceRenderer = null;
             _headerOverlay = null;
+            _activeOverlayButton = OverlayControlButton.None;
+            _isPointerDown = false;
             _activeSceneMode = null;
 
             _gl?.UseProgram(0);
