@@ -1,4 +1,5 @@
 #if ANDROID
+using System.Diagnostics;
 using Android.Opengl;
 using Java.Nio;
 using MauiSilkOpenGL.OpenGL;
@@ -9,11 +10,18 @@ namespace MauiSilkOpenGL.Platforms.Android;
 
 internal sealed class LabyrinthGlesRenderer : Java.Lang.Object, GLSurfaceView.IRenderer
 {
+    private const float TileSize = 2.2f;
+    private const float DiamondSpinSpeedDeg = 92f; // degrees/sec
     private readonly LabyrinthGame _game;
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly float[] _projection = new float[16];
     private readonly float[] _view = new float[16];
     private readonly float[] _viewProjection = new float[16];
+    private readonly float[] _model = new float[16];
+    private readonly float[] _mvp = new float[16];
     private FloatBuffer? _vertices;
+    private FloatBuffer? _diamondVertices;
+    private int _diamondVertexCount;
     private readonly Dictionary<string, int> _textures = new(StringComparer.OrdinalIgnoreCase);
     private int _program;
     private int _positionLocation;
@@ -80,6 +88,13 @@ void main() {
         _textureLocation = GLES20.GlGetUniformLocation(_program, "uTexture");
         _useTextureLocation = GLES20.GlGetUniformLocation(_program, "uUseTexture");
         LoadTextures();
+        var diamondMesh = LabyrinthMesh.BuildDiamondVertices();
+        _diamondVertexCount = diamondMesh.Length / 8;
+        var diamondBuffer = ByteBuffer.AllocateDirect(diamondMesh.Length * sizeof(float));
+        diamondBuffer.Order(ByteOrder.NativeOrder());
+        _diamondVertices = diamondBuffer.AsFloatBuffer();
+        _diamondVertices.Put(diamondMesh);
+        _diamondVertices.Position(0);
         _meshRevision = -1;
     }
 
@@ -131,6 +146,31 @@ void main() {
                 GLES20.GlBindTexture(GLES20.GlTexture2d, _textures[batch.Texture]);
             GLES20.GlDrawArrays(GLES20.GlTriangles, batch.FirstVertex, batch.VertexCount);
         }
+
+        if (_diamondVertices != null && snapshot.Diamonds.Length > 0)
+        {
+            _diamondVertices.Position(0);
+            GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, _diamondVertices);
+            _diamondVertices.Position(3);
+            GLES20.GlVertexAttribPointer(_textureCoordinateLocation, 2, GLES20.GlFloat, false, stride, _diamondVertices);
+            _diamondVertices.Position(5);
+            GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, _diamondVertices);
+            GLES20.GlUniform1i(_useTextureLocation, 1);
+            GLES20.GlBindTexture(GLES20.GlTexture2d, _textures["blue0.jpg"]);
+
+            var elapsed = (float)_clock.Elapsed.TotalSeconds;
+            foreach (var cell in snapshot.Diamonds)
+            {
+                var angleDeg = elapsed * DiamondSpinSpeedDeg + (cell.X * 63f + cell.Z * 97f);
+                Matrix.SetIdentityM(_model, 0);
+                Matrix.TranslateM(_model, 0, cell.X * TileSize, LabyrinthMesh.DiamondHeight, cell.Z * TileSize);
+                Matrix.RotateM(_model, 0, angleDeg, 0f, 1f, 0f);
+                Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
+                GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
+                GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _diamondVertexCount);
+            }
+        }
+
         GLES20.GlBindTexture(GLES20.GlTexture2d, 0);
         GLES20.GlDisableVertexAttribArray(_positionLocation);
         GLES20.GlDisableVertexAttribArray(_textureCoordinateLocation);

@@ -148,17 +148,53 @@ public sealed class LabyrinthGame
         foreach (var cell in _path)
             _openCells[cell.X, cell.Z] = true;
 
-        for (var index = 2; index < _path.Count - 1 && _diamonds.Count < _diamondGoal; index++)
-        {
-            var candidate = _path[index];
-            if (candidate != _start && candidate != _exit)
-                _diamonds.Add(candidate);
-        }
+        var candidates = GetReachableDiamondCandidates();
+        Shuffle(candidates);
+        var count = Math.Min(_diamondGoal, candidates.Count);
+        for (var i = 0; i < count; i++)
+            _diamonds.Add(candidates[i]);
 
+        _diamondGoal = _diamonds.Count;
         _collected = 0;
         _position = CellToWorld(_start);
         _yaw = 0;
         _revision++;
+    }
+
+    private List<(int X, int Z)> GetReachableDiamondCandidates()
+    {
+        var visited = new HashSet<(int X, int Z)> { _start };
+        var queue = new Queue<(int X, int Z)>();
+        var candidates = new List<(int X, int Z)>();
+        queue.Enqueue(_start);
+
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            if (current != _start && current != _exit)
+                candidates.Add(current);
+
+            for (var direction = 0; direction < 4; direction++)
+            {
+                var next = NextCell(current, direction);
+                if (next.X < 0 || next.Z < 0 || next.X >= MapSize || next.Z >= MapSize)
+                    continue;
+                if (!_openCells[next.X, next.Z] || !visited.Add(next))
+                    continue;
+                queue.Enqueue(next);
+            }
+        }
+
+        return candidates;
+    }
+
+    private void Shuffle<T>(List<T> items)
+    {
+        for (var i = items.Count - 1; i > 0; i--)
+        {
+            var j = _random.Next(i + 1);
+            (items[i], items[j]) = (items[j], items[i]);
+        }
     }
 
     private List<(int X, int Z)> CreatePath(int moves, int minimumCells)

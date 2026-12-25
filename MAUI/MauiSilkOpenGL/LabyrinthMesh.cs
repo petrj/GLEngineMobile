@@ -48,9 +48,14 @@ internal static class LabyrinthMesh
         }
 
         AddExitFrame(builder, snapshot.ExitCell, snapshot.ExitApproach.X != 0, snapshot.ExitUnlocked);
-        foreach (var cell in snapshot.Diamonds)
-            AddDiamond(builder, cell);
         return builder.Build();
+    }
+
+    public static float[] BuildDiamondVertices()
+    {
+        var builder = new MeshBuilder();
+        AddDiamond(builder, Vector3.Zero);
+        return builder.Build().Vertices;
     }
 
     private static string GetWallTexture((int X, int Z) cell) =>
@@ -86,7 +91,9 @@ internal static class LabyrinthMesh
         AddBox(builder, centerX - 0.78f, 2.1f, centerZ - 0.22f, centerX + 0.78f, 2.35f, centerZ + 0.22f, color);
     }
 
-    private static void AddDiamond(MeshBuilder builder, (int X, int Z) cell)
+    public const float DiamondHeight = 0.88f;
+
+    private static void AddDiamond(MeshBuilder builder, Vector3 center)
     {
         const int sides = 8;
         const float tableRadius = 0.20f;
@@ -96,9 +103,6 @@ internal static class LabyrinthMesh
         const float girdleBottomOffsetY = 0.02f;
         const float culetOffsetY = -0.34f;
 
-        var center = new Vector3(cell.X * TileSize, 0.88f, cell.Z * TileSize);
-        var angleOffset = ((cell.X * 37 + cell.Z * 53) & 7) * (MathF.PI / 16f);
-
         var tableCenter = center + new Vector3(0, tableOffsetY, 0);
         var culet = center + new Vector3(0, culetOffsetY, 0);
         var tableRing = new Vector3[sides];
@@ -107,7 +111,7 @@ internal static class LabyrinthMesh
 
         for (var i = 0; i < sides; i++)
         {
-            var angle = angleOffset + (i * MathF.Tau / sides);
+            var angle = i * MathF.Tau / sides;
             var cos = MathF.Cos(angle);
             var sin = MathF.Sin(angle);
             tableRing[i] = center + new Vector3(cos * tableRadius, tableOffsetY, sin * tableRadius);
@@ -125,10 +129,10 @@ internal static class LabyrinthMesh
             var facetContrast = (i & 1) == 0 ? 1.0f : 0.78f;
 
             // Flat top table facet
-            var uvTa = new Vector2(0.50f + MathF.Cos(angleOffset + i * MathF.Tau / sides) * 0.28f,
-                0.78f + MathF.Sin(angleOffset + i * MathF.Tau / sides) * 0.10f);
-            var uvTb = new Vector2(0.50f + MathF.Cos(angleOffset + next * MathF.Tau / sides) * 0.28f,
-                0.78f + MathF.Sin(angleOffset + next * MathF.Tau / sides) * 0.10f);
+            var uvTa = new Vector2(0.50f + MathF.Cos(i * MathF.Tau / sides) * 0.28f,
+                0.78f + MathF.Sin(i * MathF.Tau / sides) * 0.10f);
+            var uvTb = new Vector2(0.50f + MathF.Cos(next * MathF.Tau / sides) * 0.28f,
+                0.78f + MathF.Sin(next * MathF.Tau / sides) * 0.10f);
             AddDiamondFacet(builder, center, tableCenter, tableRing[i], tableRing[next],
                 tableUvCenter, uvTa, uvTb, 0.96f + (i & 1) * 0.04f);
 
