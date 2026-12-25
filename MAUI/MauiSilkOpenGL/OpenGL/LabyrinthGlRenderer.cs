@@ -140,12 +140,13 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
             var image = LabyrinthTextureLoader.Load($"Textures/{fileName}");
             var texture = _gl.GenTexture();
             _gl.BindTexture(TextureTarget.Texture2D, texture);
-            _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
+            _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.LinearMipmapLinear);
             _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
             _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
             _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
             fixed (byte* pixels = image.Data)
                 _gl.TexImage2D(TextureTarget.Texture2D, 0, InternalFormat.Rgba, (uint)image.Width, (uint)image.Height, 0, PixelFormat.Rgba, PixelType.UnsignedByte, pixels);
+            _gl.GenerateMipmap(TextureTarget.Texture2D);
             _textures.Add(fileName, texture);
         }
         _gl.BindTexture(TextureTarget.Texture2D, 0);

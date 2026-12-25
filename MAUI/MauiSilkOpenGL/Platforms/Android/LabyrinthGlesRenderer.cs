@@ -201,7 +201,7 @@ void main() {
             GLES20.GlGenTextures(1, textureIds, 0);
             var texture = textureIds[0];
             GLES20.GlBindTexture(GLES20.GlTexture2d, texture);
-            GLES20.GlTexParameteri(GLES20.GlTexture2d, GLES20.GlTextureMinFilter, GLES20.GlLinear);
+            GLES20.GlTexParameteri(GLES20.GlTexture2d, GLES20.GlTextureMinFilter, GLES20.GlLinearMipmapLinear);
             GLES20.GlTexParameteri(GLES20.GlTexture2d, GLES20.GlTextureMagFilter, GLES20.GlLinear);
             GLES20.GlTexParameteri(GLES20.GlTexture2d, GLES20.GlTextureWrapS, GLES20.GlClampToEdge);
             GLES20.GlTexParameteri(GLES20.GlTexture2d, GLES20.GlTextureWrapT, GLES20.GlClampToEdge);
@@ -212,6 +212,7 @@ void main() {
             GLES20.GlTexImage2D(
                 GLES20.GlTexture2d, 0, GLES20.GlRgba, image.Width, image.Height, 0,
                 GLES20.GlRgba, GLES20.GlUnsignedByte, pixels);
+            GLES20.GlGenerateMipmap(GLES20.GlTexture2d);
             _textures.Add(fileName, texture);
         }
         GLES20.GlBindTexture(GLES20.GlTexture2d, 0);

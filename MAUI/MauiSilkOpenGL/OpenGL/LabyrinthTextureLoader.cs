@@ -19,6 +19,8 @@ internal static class LabyrinthTextureLoader
         "labWall1.jpg",
         "labWall2.jpg",
         "labWall3.jpg",
+        "labWall4.jpg",
+        "labWall5.jpg",
         "labWallF.jpg",
         "labWallL.jpg",
         "labWallS.jpg"
