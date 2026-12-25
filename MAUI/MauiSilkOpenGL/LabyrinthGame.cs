@@ -68,7 +68,7 @@ public sealed class LabyrinthGame
 
             var previous = _path[^2];
             var exitApproach = (_exit.X - previous.X, _exit.Z - previous.Z);
-            return new LabyrinthSnapshot(cells.ToArray(), _diamonds.ToArray(), _exit, exitApproach, _diamonds.Count == 0, _position, _yaw, _revision);
+            return new LabyrinthSnapshot(cells.ToArray(), _diamonds.ToArray(), _start, _exit, exitApproach, _diamonds.Count == 0, _position, _yaw, _revision);
         }
     }
 
@@ -243,6 +243,7 @@ public sealed class LabyrinthGame
 public sealed record LabyrinthSnapshot(
     (int X, int Z)[] OpenCells,
     (int X, int Z)[] Diamonds,
+    (int X, int Z) StartCell,
     (int X, int Z) ExitCell,
     (int X, int Z) ExitApproach,
     bool ExitUnlocked,

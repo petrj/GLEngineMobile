@@ -16,7 +16,7 @@ internal static class LabyrinthMesh
     {
         var builder = new MeshBuilder();
         var openCells = snapshot.OpenCells.ToHashSet();
-        var startCell = ((int)MathF.Round(snapshot.Position.X / TileSize), (int)MathF.Round(snapshot.Position.Y / TileSize));
+        var startCell = snapshot.StartCell;
 
         foreach (var cell in snapshot.OpenCells)
         {
@@ -88,20 +88,103 @@ internal static class LabyrinthMesh
 
     private static void AddDiamond(MeshBuilder builder, (int X, int Z) cell)
     {
-        var center = new Vector3(cell.X * TileSize, 0.78f, cell.Z * TileSize);
-        var top = center + new Vector3(0, 0.34f, 0);
-        var bottom = center - new Vector3(0, 0.34f, 0);
-        var points = new[]
+        const int sides = 8;
+        const float tableRadius = 0.20f;
+        const float girdleRadius = 0.36f;
+        const float tableOffsetY = 0.20f;
+        const float girdleTopOffsetY = 0.07f;
+        const float girdleBottomOffsetY = 0.02f;
+        const float culetOffsetY = -0.34f;
+
+        var center = new Vector3(cell.X * TileSize, 0.88f, cell.Z * TileSize);
+        var angleOffset = ((cell.X * 37 + cell.Z * 53) & 7) * (MathF.PI / 16f);
+
+        var tableCenter = center + new Vector3(0, tableOffsetY, 0);
+        var culet = center + new Vector3(0, culetOffsetY, 0);
+        var tableRing = new Vector3[sides];
+        var girdleTop = new Vector3[sides];
+        var girdleBottom = new Vector3[sides];
+
+        for (var i = 0; i < sides; i++)
         {
-            center + new Vector3(0.3f, 0, 0), center + new Vector3(0, 0, 0.3f),
-            center + new Vector3(-0.3f, 0, 0), center + new Vector3(0, 0, -0.3f)
-        };
-        for (var i = 0; i < 4; i++)
-        {
-            var next = (i + 1) % 4;
-            builder.AddTriangle("blue0.jpg", top, points[i], points[next], Vector3.One);
-            builder.AddTriangle("blue0.jpg", bottom, points[next], points[i], Vector3.One);
+            var angle = angleOffset + (i * MathF.Tau / sides);
+            var cos = MathF.Cos(angle);
+            var sin = MathF.Sin(angle);
+            tableRing[i] = center + new Vector3(cos * tableRadius, tableOffsetY, sin * tableRadius);
+            girdleTop[i] = center + new Vector3(cos * girdleRadius, girdleTopOffsetY, sin * girdleRadius);
+            girdleBottom[i] = center + new Vector3(cos * girdleRadius, girdleBottomOffsetY, sin * girdleRadius);
         }
+
+        // Classic brilliant-cut gem: flat octagonal table, beveled crown, thin girdle, deep tapered pavilion
+        var tableUvCenter = new Vector2(0.50f, 0.86f);
+        for (var i = 0; i < sides; i++)
+        {
+            var next = (i + 1) % sides;
+            var u0 = 0.16f + (i / (float)sides) * 0.68f;
+            var u1 = 0.16f + ((i + 1) / (float)sides) * 0.68f;
+            var facetContrast = (i & 1) == 0 ? 1.0f : 0.78f;
+
+            // Flat top table facet
+            var uvTa = new Vector2(0.50f + MathF.Cos(angleOffset + i * MathF.Tau / sides) * 0.28f,
+                0.78f + MathF.Sin(angleOffset + i * MathF.Tau / sides) * 0.10f);
+            var uvTb = new Vector2(0.50f + MathF.Cos(angleOffset + next * MathF.Tau / sides) * 0.28f,
+                0.78f + MathF.Sin(angleOffset + next * MathF.Tau / sides) * 0.10f);
+            AddDiamondFacet(builder, center, tableCenter, tableRing[i], tableRing[next],
+                tableUvCenter, uvTa, uvTb, 0.96f + (i & 1) * 0.04f);
+
+            // Beveled crown (split into two triangles per trapezoidal facet)
+            AddDiamondFacet(builder, center, tableRing[i], girdleTop[i], girdleTop[next],
+                new Vector2(u0, 0.84f), new Vector2(u0, 0.56f), new Vector2(u1, 0.56f), facetContrast);
+            AddDiamondFacet(builder, center, tableRing[i], girdleTop[next], tableRing[next],
+                new Vector2(u0, 0.84f), new Vector2(u1, 0.56f), new Vector2(u1, 0.84f), facetContrast * 1.06f);
+
+            // Narrow girdle band
+            AddDiamondFacet(builder, center, girdleTop[i], girdleBottom[i], girdleBottom[next],
+                new Vector2(u0, 0.56f), new Vector2(u0, 0.46f), new Vector2(u1, 0.46f), facetContrast * 0.92f);
+            AddDiamondFacet(builder, center, girdleTop[i], girdleBottom[next], girdleTop[next],
+                new Vector2(u0, 0.56f), new Vector2(u1, 0.46f), new Vector2(u1, 0.56f), facetContrast * 0.92f);
+
+            // Deep tapered pavilion down to the culet point
+            AddDiamondFacet(builder, center, girdleBottom[i], culet, girdleBottom[next],
+                new Vector2(u0, 0.48f), new Vector2(0.50f, 0.10f), new Vector2(u1, 0.48f), facetContrast);
+        }
+    }
+
+    private static readonly Vector3 DiamondKeyLight = Vector3.Normalize(new Vector3(0.45f, 0.82f, 0.35f));
+    private static readonly Vector3 DiamondRimLight = Vector3.Normalize(new Vector3(-0.60f, 0.25f, -0.55f));
+    private static readonly Vector3 DiamondHalfVector = Vector3.Normalize(DiamondKeyLight + new Vector3(0f, 0.2f, 1f));
+
+    private static void AddDiamondFacet(
+        MeshBuilder builder,
+        Vector3 diamondCenter,
+        Vector3 a, Vector3 b, Vector3 c,
+        Vector2 uvA, Vector2 uvB, Vector2 uvC,
+        float facetContrast)
+    {
+        var normal = Vector3.Cross(b - a, c - a);
+        if (normal.LengthSquared() < 1e-8f)
+            return;
+
+        normal = Vector3.Normalize(normal);
+        var faceCenter = (a + b + c) / 3f;
+        if (Vector3.Dot(normal, faceCenter - diamondCenter) < 0f)
+        {
+            (b, c) = (c, b);
+            (uvB, uvC) = (uvC, uvB);
+            normal = -normal;
+        }
+
+        // Per-facet directional + rim + sparkle shading so every edge reads crisply in 3D without shader changes
+        var key = MathF.Max(Vector3.Dot(normal, DiamondKeyLight), 0f);
+        var rim = MathF.Max(Vector3.Dot(normal, DiamondRimLight), 0f);
+        var spec = MathF.Pow(MathF.Max(Vector3.Dot(normal, DiamondHalfVector), 0f), 14f);
+        var intensity = Math.Clamp((0.36f + 0.56f * key + 0.26f * rim) * facetContrast, 0.30f, 1.0f);
+        var color = new Vector3(
+            Math.Clamp(intensity * 0.82f + spec * 0.55f, 0f, 1f),
+            Math.Clamp(intensity * 0.94f + spec * 0.55f, 0f, 1f),
+            Math.Clamp(intensity * 1.08f + spec * 0.55f, 0f, 1f));
+
+        builder.AddTriangle("blue0.jpg", a, uvA, b, uvB, c, uvC, color);
     }
 
     private static void AddBox(MeshBuilder builder, float x0, float y0, float z0, float x1, float y1, float z1, Vector3 color)
@@ -138,7 +221,7 @@ internal static class LabyrinthMesh
             AddTriangle(texture, a, new Vector2(0.5f, 1), b, new Vector2(0, 0), c, new Vector2(1, 0), color);
         }
 
-        private void AddTriangle(string? texture, Vector3 a, Vector2 uvA, Vector3 b, Vector2 uvB, Vector3 c, Vector2 uvC, Vector3 color)
+        public void AddTriangle(string? texture, Vector3 a, Vector2 uvA, Vector3 b, Vector2 uvB, Vector3 c, Vector2 uvC, Vector3 color)
         {
             AddVertex(texture, a, uvA, color);
             AddVertex(texture, b, uvB, color);

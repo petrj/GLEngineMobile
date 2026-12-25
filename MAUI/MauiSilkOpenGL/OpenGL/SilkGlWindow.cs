@@ -90,7 +90,7 @@ public class SilkGlWindow : IDisposable
 
             foreach (var key in _keyStates.Keys.ToList())
             {
-                if (_keyStates[key] || key == Key.Unknown)
+                if (!_keyStates[key] || key == Key.Unknown)
                 {
                     continue;
                 }
@@ -131,19 +131,19 @@ public class SilkGlWindow : IDisposable
                     {
                         case Key.W:
                         case Key.Up:
-                            Game.MoveForward(-0.1f);
+                            Game.MoveForward(0.1f);
                             break;
                         case Key.S:
                         case Key.Down:
-                            Game.MoveForward(0.1f);
+                            Game.MoveForward(-0.1f);
                             break;
                         case Key.A:
                         case Key.Left:
-                            Game.Rotate(-9f);
+                            Game.Rotate(9f);
                             break;
                         case Key.D:
                         case Key.Right:
-                            Game.Rotate(9f);
+                            Game.Rotate(-9f);
                             break;
                         case Key.Q:
                             Game.MoveSideways(-0.18f);
