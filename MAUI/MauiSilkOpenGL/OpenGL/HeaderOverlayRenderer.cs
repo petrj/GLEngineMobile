@@ -356,7 +356,7 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
 
         // Load PNG without vertical flip so UV (0,0) matches top-left pixel coordinates in overlay_font.txt
         using var imageStream = FileSystem.OpenAppPackageFileAsync("Fonts/overlay_font.png").GetAwaiter().GetResult();
-        var image = ImageResult.FromStream(imageStream, ColorComponents.RedGreenBlueAlpha);
+        var image = LabyrinthTextureLoader.LoadImage(imageStream);
 
         var texture = _gl.GenTexture();
         _gl.BindTexture(TextureTarget.Texture2D, texture);

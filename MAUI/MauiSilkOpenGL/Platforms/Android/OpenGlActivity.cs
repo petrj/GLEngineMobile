@@ -18,7 +18,8 @@ using KhronosGL10 = Javax.Microedition.Khronos.Opengles.IGL10;
 namespace MauiSilkOpenGL.Platforms.Android;
 
 [Activity(
-    Label = "Native OpenGL Viewport",
+    Label = "Easy 3D Labyrinth",
+    Theme = "@android:style/Theme.DeviceDefault.NoActionBar",
     ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation,
     ScreenOrientation = ScreenOrientation.Unspecified)]
 public class OpenGlActivity : AndroidActivity
@@ -28,6 +29,7 @@ public class OpenGlActivity : AndroidActivity
     private readonly LabyrinthSoundPlayer _soundPlayer = new();
     private GameSceneMode _sceneMode;
     private GLSurfaceView? _glSurfaceView;
+    private LinearLayout? _headerLayout;
     private TextView? _objectiveLabel;
     private Handler? _controlHandler;
     private Java.Lang.Runnable? _controlTick;
@@ -56,6 +58,8 @@ public class OpenGlActivity : AndroidActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        RequestWindowFeature(WindowFeatures.NoTitle);
+        ActionBar?.Hide();
         _game.SoundRequested += _soundPlayer.Play;
         var requestedMode = Intent?.GetIntExtra("sceneMode", (int)GameSceneMode.Labyrinth) ?? (int)GameSceneMode.Labyrinth;
         _sceneMode = Enum.IsDefined(typeof(GameSceneMode), requestedMode) ? (GameSceneMode)requestedMode : GameSceneMode.Labyrinth;
@@ -73,59 +77,75 @@ public class OpenGlActivity : AndroidActivity
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent));
 
-        // Header overlay (compact in landscape for handheld play)
-        var isLandscape = Resources?.Configuration?.Orientation == global::Android.Content.Res.Orientation.Landscape;
-        var headerLayout = new LinearLayout(this)
+        // Compact single-row header overlay (title + objective on left, compact close button on right)
+        var basePadH = Dp(12);
+        var basePadV = Dp(6);
+        _headerLayout = new LinearLayout(this)
+        {
+            Orientation = Orientation.Horizontal
+        };
+        _headerLayout.SetGravity(GravityFlags.CenterVertical);
+        _headerLayout.SetPadding(basePadH, basePadV, basePadH, basePadV);
+        _headerLayout.SetBackgroundColor(global::Android.Graphics.Color.Argb(165, 15, 23, 42));
+
+        var textColumn = new LinearLayout(this)
         {
             Orientation = Orientation.Vertical
         };
-        headerLayout.SetPadding(Dp(isLandscape ? 20 : 16), Dp(isLandscape ? 10 : 20), Dp(isLandscape ? 20 : 16), Dp(isLandscape ? 8 : 12));
-        headerLayout.SetBackgroundColor(global::Android.Graphics.Color.Argb(180, 15, 23, 42)); // Slate dark with opacity
 
         var titleLabel = new TextView(this)
         {
             Text = _sceneMode == GameSceneMode.SpaceDemo ? "SpaceDemo" : "Easy 3D Labyrinth",
-            TextSize = 20,
+            TextSize = 15,
             Typeface = Typeface.DefaultBold
         };
+        titleLabel.SetSingleLine(true);
         titleLabel.SetTextColor(global::Android.Graphics.Color.White);
-        headerLayout.AddView(titleLabel);
+        textColumn.AddView(titleLabel);
 
-        var subtitleLabel = new TextView(this)
-        {
-            Text = _sceneMode == GameSceneMode.SpaceDemo
-                ? "Earth, Moon, Enterprise and Borg cube"
-                : "Collect every diamond to unlock the exit",
-            TextSize = 13
-        };
-        subtitleLabel.SetTextColor(global::Android.Graphics.Color.Rgb(148, 163, 184));
-        headerLayout.AddView(subtitleLabel);
         _objectiveLabel = new TextView(this)
         {
-            TextSize = 14,
-            Typeface = Typeface.DefaultBold
+            TextSize = 12
         };
-        _objectiveLabel.SetTextColor(global::Android.Graphics.Color.White);
-        headerLayout.AddView(_objectiveLabel);
+        _objectiveLabel.SetSingleLine(true);
+        _objectiveLabel.SetTextColor(global::Android.Graphics.Color.Rgb(203, 213, 225));
+        textColumn.AddView(_objectiveLabel);
         UpdateObjective();
 
-        // Close / Return to MAUI button
+        var textColumnParams = new LinearLayout.LayoutParams(
+            0,
+            ViewGroup.LayoutParams.WrapContent,
+            1f)
+        {
+            RightMargin = Dp(10)
+        };
+        _headerLayout.AddView(textColumn, textColumnParams);
+
+        // Compact Close button
+        var closeBackground = new GradientDrawable();
+        closeBackground.SetShape(ShapeType.Rectangle);
+        closeBackground.SetCornerRadius(Dp(10));
+        closeBackground.SetColor(global::Android.Graphics.Color.Argb(220, 220, 38, 38));
+
         var closeButton = new global::Android.Widget.Button(this)
         {
-            Text = "✕ Close & Return to MAUI",
-            TextSize = 14
+            Text = "✕ Close",
+            TextSize = 12,
+            Background = closeBackground
         };
-        closeButton.SetBackgroundColor(global::Android.Graphics.Color.Rgb(220, 38, 38)); // Red
         closeButton.SetTextColor(global::Android.Graphics.Color.White);
+        closeButton.SetAllCaps(false);
+        closeButton.SetMinimumWidth(0);
+        closeButton.SetMinimumHeight(0);
+        closeButton.SetMinWidth(0);
+        closeButton.SetMinHeight(0);
+        closeButton.SetPadding(Dp(12), 0, Dp(12), 0);
         closeButton.Click += (s, e) => Finish();
 
         var btnParams = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WrapContent,
-            ViewGroup.LayoutParams.WrapContent)
-        {
-            TopMargin = 20
-        };
-        headerLayout.AddView(closeButton, btnParams);
+            Dp(34));
+        _headerLayout.AddView(closeButton, btnParams);
 
         var headerParams = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
@@ -133,8 +153,8 @@ public class OpenGlActivity : AndroidActivity
         {
             Gravity = GravityFlags.Top
         };
-        rootLayout.AddView(headerLayout, headerParams);
-        AddMovementControls(rootLayout);
+        rootLayout.AddView(_headerLayout, headerParams);
+        AddMovementControls(rootLayout, basePadH, basePadV);
         SetupControlLoop();
 
         SetContentView(rootLayout);
@@ -197,7 +217,7 @@ public class OpenGlActivity : AndroidActivity
         return MathF.Sqrt(dx * dx + dy * dy);
     }
 
-    private void AddMovementControls(FrameLayout rootLayout)
+    private void AddMovementControls(FrameLayout rootLayout, int headerBasePadH, int headerBasePadV)
     {
         var buttonSize = Dp(62);
         var gap = Dp(12);
@@ -250,8 +270,10 @@ public class OpenGlActivity : AndroidActivity
 
         if (OperatingSystem.IsAndroidVersionAtLeast(30))
         {
-            rootLayout.SetOnApplyWindowInsetsListener(new SafeAreaInsetsListener((left, bottom, right) =>
+            rootLayout.SetOnApplyWindowInsetsListener(new SafeAreaInsetsListener((left, top, right, bottom) =>
             {
+                _headerLayout?.SetPadding(headerBasePadH + left, headerBasePadV + top, headerBasePadH + right, headerBasePadV);
+
                 leftParams.LeftMargin = sideMargin + left;
                 leftParams.BottomMargin = bottomMargin + bottom;
                 leftCluster.LayoutParameters = leftParams;
@@ -370,9 +392,9 @@ public class OpenGlActivity : AndroidActivity
 
     private sealed class SafeAreaInsetsListener : Java.Lang.Object, global::Android.Views.View.IOnApplyWindowInsetsListener
     {
-        private readonly Action<int, int, int> _onInsets;
+        private readonly Action<int, int, int, int> _onInsets;
 
-        public SafeAreaInsetsListener(Action<int, int, int> onInsets)
+        public SafeAreaInsetsListener(Action<int, int, int, int> onInsets)
         {
             _onInsets = onInsets;
         }
@@ -382,7 +404,7 @@ public class OpenGlActivity : AndroidActivity
             if (OperatingSystem.IsAndroidVersionAtLeast(30))
             {
                 var safe = insets.GetInsets(WindowInsets.Type.SystemBars() | WindowInsets.Type.DisplayCutout());
-                _onInsets(safe.Left, safe.Bottom, safe.Right);
+                _onInsets(safe.Left, safe.Top, safe.Right, safe.Bottom);
             }
             return insets;
         }

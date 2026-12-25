@@ -90,7 +90,7 @@ void main() {
     {
         GLES20.GlViewport(0, 0, width, height);
         var aspect = (float)width / Math.Max(height, 1);
-        Matrix.FrustumM(_projection, 0, -aspect, aspect, -1, 1, 0.1f, 140f);
+        Matrix.PerspectiveM(_projection, 0, 45f, aspect, 0.1f, 140f);
     }
 
     public void OnDrawFrame(KhronosGL10? gl)

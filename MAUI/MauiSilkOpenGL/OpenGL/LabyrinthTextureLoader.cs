@@ -53,9 +53,22 @@ internal static class LabyrinthTextureLoader
     public static ImageResult Load(string packagePath)
     {
         using var stream = FileSystem.OpenAppPackageFileAsync(packagePath).GetAwaiter().GetResult();
-        var image = ImageResult.FromStream(stream, ColorComponents.RedGreenBlueAlpha);
+        var image = LoadImage(stream);
         FlipVertically(image.Data, image.Width, image.Height);
         return image;
+    }
+
+    internal static ImageResult LoadImage(Stream stream)
+    {
+        // Android's AssetManager stream (InputStreamInvoker) is non-seekable,
+        // while StbImageSharp calls Seek() while probing image formats.
+        if (stream.CanSeek)
+            return ImageResult.FromStream(stream, ColorComponents.RedGreenBlueAlpha);
+
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        memory.Position = 0;
+        return ImageResult.FromStream(memory, ColorComponents.RedGreenBlueAlpha);
     }
 
     private static void FlipVertically(byte[] pixels, int width, int height)
