@@ -78,7 +78,9 @@ public class OpenGlActivity : AndroidActivity
         _sceneMode = Enum.IsDefined(typeof(GameSceneMode), requestedMode) ? (GameSceneMode)requestedMode : GameSceneMode.Labyrinth;
         _game.LevelCompleted += OnLevelCompleted;
         if (_sceneMode == GameSceneMode.Labyrinth)
+        {
             _game.StartAtLevel(Intent?.GetIntExtra("startLevel", 1) ?? 1);
+        }
 
         _glSurfaceView = new GLSurfaceView(this)
         {
