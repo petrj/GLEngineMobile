@@ -155,10 +155,10 @@ public class SilkGlWindow : IDisposable
                             Game.MoveForward(-0.1f);
                             break;
                         case Key.A:
-                            Game.MoveSideways(-0.18f);
+                            Game.MoveSideways(0.18f);
                             break;
                         case Key.D:
-                            Game.MoveSideways(0.18f);
+                            Game.MoveSideways(-0.18f);
                             break;
                         case Key.Left:
                         case Key.Right:
