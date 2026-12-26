@@ -9,6 +9,9 @@ public static class MauiProgram
 {
 	public static MauiApp CreateMauiApp()
 	{
+#if ANDROID
+		AndroidStartupLog.Info("MauiProgram.CreateMauiApp started");
+#endif
 #if DEBUG
 		Console.WriteLine("[Startup] MauiProgram.CreateMauiApp started");
 #endif
@@ -30,6 +33,9 @@ public static class MauiProgram
 #endif
 
 		var app = builder.Build();
+#if ANDROID
+		AndroidStartupLog.Info("MauiProgram.CreateMauiApp completed");
+#endif
 #if DEBUG
 		Console.WriteLine("[Startup] MauiProgram.CreateMauiApp completed");
 #endif

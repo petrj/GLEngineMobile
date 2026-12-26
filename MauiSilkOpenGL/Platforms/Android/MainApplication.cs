@@ -11,5 +11,18 @@ public class MainApplication : MauiApplication
 	{
 	}
 
-	protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
+	public override void OnCreate()
+	{
+		AndroidStartupLog.Info("MainApplication.OnCreate before base");
+		base.OnCreate();
+		AndroidStartupLog.Info("MainApplication.OnCreate after base");
+	}
+
+	protected override MauiApp CreateMauiApp()
+	{
+		AndroidStartupLog.Info("MainApplication.CreateMauiApp started");
+		var app = MauiProgram.CreateMauiApp();
+		AndroidStartupLog.Info("MainApplication.CreateMauiApp completed");
+		return app;
+	}
 }

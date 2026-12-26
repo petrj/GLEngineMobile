@@ -181,7 +181,36 @@
                                 </VisualStateManager.VisualStateGroups>
                             </Button>
 
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <VerticalStackLayout x:Name="TouchControlModeOptions"
+                                                 IsVisible="False"
+                                                 Spacing="8">
+                                <Label Text="Touch controls"
+                                       FontSize="14"
+                                       FontAttributes="Bold"
+                                       TextColor="#E2E8F0" />
+                                <RadioButton x:Name="NoOnScreenControlsRadio"
+                                             GroupName="TouchControlMode"
+                                             Content="No on-screen controls"
+                                             TextColor="#E2E8F0"
+                                             CheckedChanged="OnTouchControlModeChanged" />
+                                <RadioButton x:Name="OnScreenButtonsRadio"
+                                             GroupName="TouchControlMode"
+                                             Content="On-screen buttons"
+                                             TextColor="#E2E8F0"
+                                             CheckedChanged="OnTouchControlModeChanged" />
+                                <RadioButton x:Name="MultiTouchControlsRadio"
+                                             GroupName="TouchControlMode"
+                                             Content="Multi-touch controls"
+                                             TextColor="#E2E8F0"
+                                             CheckedChanged="OnTouchControlModeChanged" />
+                                <Label Text="Left thumb moves and strafes; drag on the right to turn."
+                                       FontSize="11"
+                                       TextColor="#94A3B8" />
+                            </VerticalStackLayout>
+
+                            <Grid x:Name="ShowOnScreenControlsOptions"
+                                  ColumnDefinitions="Auto,*"
+                                  ColumnSpacing="12">
                                 <CheckBox x:Name="ShowOnScreenControlsCheckBox"
                                           Grid.Column="0"
                                           IsChecked="True"

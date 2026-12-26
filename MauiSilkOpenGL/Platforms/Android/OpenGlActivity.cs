@@ -36,6 +36,7 @@ public class OpenGlActivity : AndroidActivity
     private Java.Lang.Runnable? _controlTick;
     private readonly Stopwatch _controlClock = Stopwatch.StartNew();
     private double _lastControlTime;
+    private MultiTouchControlsView? _multiTouchControls;
     private TouchControlAction _activeControls = TouchControlAction.None;
     private TouchControlAction _keyControls = TouchControlAction.None;
     private TouchControlAction _hatControls = TouchControlAction.None;
@@ -96,7 +97,14 @@ public class OpenGlActivity : AndroidActivity
         rootLayout.AddView(_glSurfaceView, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent,
             ViewGroup.LayoutParams.MatchParent));
-        var showOnScreenControls = Intent?.GetBooleanExtra("showOnScreenControls", true) ?? true;
+        var legacyShowOnScreenControls = Intent?.GetBooleanExtra("showOnScreenControls", true) ?? true;
+        var requestedTouchControlMode = Intent?.GetIntExtra(
+            "touchControlMode",
+            legacyShowOnScreenControls ? (int)TouchControlMode.Buttons : (int)TouchControlMode.None)
+            ?? (int)TouchControlMode.Buttons;
+        var touchControlMode = Enum.IsDefined(typeof(TouchControlMode), requestedTouchControlMode)
+            ? (TouchControlMode)requestedTouchControlMode
+            : TouchControlMode.Buttons;
 
         // Compact header overlay (objective on left, compact close button on right)
         var basePadH = Dp(12);
@@ -181,10 +189,49 @@ public class OpenGlActivity : AndroidActivity
             Gravity = GravityFlags.Top
         };
         rootLayout.AddView(_headerLayout, headerParams);
-        AddMovementControls(rootLayout, basePadH, basePadV, showOnScreenControls);
+        if (_sceneMode == GameSceneMode.Labyrinth && touchControlMode == TouchControlMode.MultiTouch)
+            AddMultiTouchControls(rootLayout, basePadH, basePadV);
+        else
+            AddMovementControls(
+                rootLayout,
+                basePadH,
+                basePadV,
+                touchControlMode != TouchControlMode.None);
         SetupControlLoop();
 
         SetContentView(rootLayout);
+    }
+
+    private void AddMultiTouchControls(FrameLayout rootLayout, int headerBasePadH, int headerBasePadV)
+    {
+        _multiTouchControls = new MultiTouchControlsView(
+            this,
+            Dp(76),
+            (move, strafe) =>
+            {
+                _stickMove = move;
+                _stickStrafe = strafe;
+            },
+            deltaX => _game.Rotate(-deltaX * 0.3f))
+        {
+            ContentDescription = "Touch controls. Drag on the lower left to move and strafe; drag on the lower right to turn."
+        };
+
+        rootLayout.AddView(
+            _multiTouchControls,
+            1,
+            new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent,
+                ViewGroup.LayoutParams.MatchParent));
+
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+        {
+            rootLayout.SetOnApplyWindowInsetsListener(new SafeAreaInsetsListener((left, top, right, bottom) =>
+            {
+                _headerLayout?.SetPadding(headerBasePadH + left, headerBasePadV + top, headerBasePadH + right, headerBasePadV);
+                _multiTouchControls?.SetSafeInsets(left, bottom);
+            }));
+        }
     }
 
     private void OnSurfaceTouch(object? sender, global::Android.Views.View.TouchEventArgs e)
@@ -634,6 +681,7 @@ public class OpenGlActivity : AndroidActivity
 
     private void ResetControls()
     {
+        _multiTouchControls?.Reset();
         _leftPointerActions.Clear();
         _rightPointerActions.Clear();
         _heldKeys.Clear();

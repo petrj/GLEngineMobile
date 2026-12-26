@@ -10,6 +10,7 @@ namespace MauiSilkOpenGL;
 public partial class MainPage : ContentPage
 {
     private const string ShowOnScreenControlsPreference = "ShowOnScreenControls";
+    private const string TouchControlModePreference = "TouchControlMode";
 #if !ANDROID
     private readonly SilkGlWindow _glWindow = new();
 #endif
@@ -17,8 +18,25 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
+#if ANDROID
+        TouchControlModeOptions.IsVisible = true;
+        ShowOnScreenControlsOptions.IsVisible = false;
+
+        var legacyMode = Preferences.Get(ShowOnScreenControlsPreference, true)
+            ? TouchControlMode.Buttons
+            : TouchControlMode.None;
+        var savedMode = Preferences.Get(TouchControlModePreference, (int)legacyMode);
+        var selectedMode = Enum.IsDefined(typeof(TouchControlMode), savedMode)
+            ? (TouchControlMode)savedMode
+            : legacyMode;
+
+        NoOnScreenControlsRadio.IsChecked = selectedMode == TouchControlMode.None;
+        OnScreenButtonsRadio.IsChecked = selectedMode == TouchControlMode.Buttons;
+        MultiTouchControlsRadio.IsChecked = selectedMode == TouchControlMode.MultiTouch;
+#else
         ShowOnScreenControlsCheckBox.IsChecked = Preferences.Get(ShowOnScreenControlsPreference, true);
         ShowOnScreenControlsCheckBox.CheckedChanged += OnShowOnScreenControlsChanged;
+#endif
 #if !ANDROID
         _glWindow.RunningStateChanged += OnRunningStateChanged;
         _glWindow.Game.LevelCompleted += OnLevelCompleted;
@@ -32,6 +50,19 @@ public partial class MainPage : ContentPage
 
     private void OnShowOnScreenControlsChanged(object? sender, CheckedChangedEventArgs e) =>
         Preferences.Set(ShowOnScreenControlsPreference, e.Value);
+
+    private void OnTouchControlModeChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        if (!e.Value || sender is not RadioButton radioButton)
+            return;
+
+        var mode = radioButton == NoOnScreenControlsRadio
+            ? TouchControlMode.None
+            : radioButton == MultiTouchControlsRadio
+                ? TouchControlMode.MultiTouch
+                : TouchControlMode.Buttons;
+        Preferences.Set(TouchControlModePreference, (int)mode);
+    }
 
     private void OnStartFromBeginningChanged(object? sender, CheckedChangedEventArgs e) =>
         UpdateSavedLevelLabel();
@@ -63,7 +94,12 @@ public partial class MainPage : ContentPage
 
         var intent = new Android.Content.Intent(currentActivity, typeof(Platforms.Android.OpenGlActivity));
         intent.PutExtra("sceneMode", (int)mode);
-        intent.PutExtra("showOnScreenControls", ShowOnScreenControlsCheckBox.IsChecked);
+        var touchControlMode = NoOnScreenControlsRadio.IsChecked
+            ? TouchControlMode.None
+            : MultiTouchControlsRadio.IsChecked
+                ? TouchControlMode.MultiTouch
+                : TouchControlMode.Buttons;
+        intent.PutExtra("touchControlMode", (int)touchControlMode);
         intent.PutExtra("startLevel", startingLevel);
         currentActivity.StartActivity(intent);
 #else

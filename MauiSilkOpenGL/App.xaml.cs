@@ -5,6 +5,9 @@ public partial class App : Application
 	public App()
 	{
 		InitializeComponent();
+#if ANDROID
+		AndroidStartupLog.Info("App constructed");
+#endif
 #if DEBUG
 		Console.WriteLine("[Startup] App constructed");
 #endif
@@ -12,6 +15,9 @@ public partial class App : Application
 
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
+#if ANDROID
+		AndroidStartupLog.Info("App.CreateWindow started");
+#endif
 #if DEBUG
 		Console.WriteLine("[Startup] CreateWindow started");
 #endif

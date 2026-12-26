@@ -10,11 +10,17 @@ public partial class SplashPage : ContentPage
     public SplashPage()
     {
         InitializeComponent();
+#if ANDROID
+        AndroidStartupLog.Info("SplashPage constructed");
+#endif
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+#if ANDROID
+        AndroidStartupLog.Info("SplashPage.OnAppearing");
+#endif
 #if DEBUG
         Console.WriteLine("[Startup] SplashPage.OnAppearing");
 #endif
@@ -37,20 +43,32 @@ public partial class SplashPage : ContentPage
 
     private async Task RunSplashSequenceAsync(CancellationToken ct)
     {
+#if ANDROID
+        AndroidStartupLog.Info("Splash sequence started");
+#endif
         var logoFade = LogoImage.FadeToAsync(1.0, 420, Easing.CubicOut);
         var logoScale = LogoImage.ScaleToAsync(1.0, 520, Easing.CubicOut);
         var titleFade = TitleGroup.FadeToAsync(1.0, 480, Easing.CubicOut);
         var titleSlide = TitleGroup.TranslateToAsync(0, 0, 480, Easing.CubicOut);
 
         await Task.WhenAll(logoFade, logoScale, titleFade, titleSlide);
+#if ANDROID
+        AndroidStartupLog.Info("Splash logo animations completed");
+#endif
         ct.ThrowIfCancellationRequested();
 
         // Smooth progress animation across ~1.4 seconds
+#if ANDROID
+        AndroidStartupLog.Info("Splash progress animation started");
+#endif
         await AnimateProgressAsync(0, BarFullWidth * 0.48, 520, "Loading textures & shaders...", ct);
         await AnimateProgressAsync(BarFullWidth * 0.48, BarFullWidth * 0.85, 500, "Generating labyrinth...", ct);
         await AnimateProgressAsync(BarFullWidth * 0.85, BarFullWidth, 340, "Ready", ct);
         await Task.Delay(160, ct);
 
+#if ANDROID
+        AndroidStartupLog.Info("Splash navigation to AppShell started");
+#endif
         await NavigateToMainAsync();
     }
 
@@ -94,6 +112,17 @@ public partial class SplashPage : ContentPage
 
         var window = Window ?? Application.Current?.Windows.FirstOrDefault();
         if (window != null)
+        {
             window.Page = new AppShell();
+#if ANDROID
+            AndroidStartupLog.Info("Splash navigation to AppShell completed");
+#endif
+        }
+#if ANDROID
+        else
+        {
+            AndroidStartupLog.Info("Splash navigation failed: no window found");
+        }
+#endif
     }
 }
