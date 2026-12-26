@@ -36,6 +36,13 @@
       "project": "${workspaceFolder}/MauiSilkOpenGL/MauiSilkOpenGL.csproj",
       "configuration": "Release",
       "targetFramework": "net11.0-android"
+    },
+    {
+      "name": "Clear generated files",
+      "type": "PowerShell",
+      "request": "launch",
+      "script": "${workspaceFolder}\\Clear.ps1",
+      "cwd": "${workspaceFolder}"
     }
   ]
 }
