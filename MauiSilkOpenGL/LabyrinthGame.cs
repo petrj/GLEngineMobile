@@ -99,19 +99,24 @@ public sealed class LabyrinthGame
     private bool _levelArrivalPending;
     private bool _levelArrivalActive;
     private float _levelArrivalTimer;
+    private bool _alienHitPending;
+    private bool _alienHitSoundFinished;
+    private float _alienHitFadeTimer;
 
     public event Action<LabyrinthSoundEvent>? SoundRequested;
     public event Action<int>? LevelCompleted;
 
     public void NotifySoundPlaybackFinished(LabyrinthSoundEvent soundEvent)
     {
-        if (soundEvent != LabyrinthSoundEvent.LevelComplete)
+        if (soundEvent != LabyrinthSoundEvent.LevelComplete && soundEvent != LabyrinthSoundEvent.AlienHit)
             return;
 
         lock (_sync)
         {
-            if (_levelTransferPending)
+            if (soundEvent == LabyrinthSoundEvent.LevelComplete && _levelTransferPending)
                 _exitSoundFinished = true;
+            else if (soundEvent == LabyrinthSoundEvent.AlienHit && _alienHitPending)
+                _alienHitSoundFinished = true;
         }
     }
 
@@ -169,8 +174,12 @@ public sealed class LabyrinthGame
             var arrivalProgress = _levelArrivalActive
                 ? 1f - _levelArrivalTimer / TeleportDuration
                 : 0f;
+            var alienHitProgress = _alienHitPending
+                ? 1f - _alienHitFadeTimer / TeleportDuration
+                : 0f;
             return new LabyrinthSnapshot(cells.ToArray(), _diamonds.ToArray(), _start, _exit, exitApproach, _diamonds.Count == 0,
-                _levelTransferActive, transferProgress, _levelArrivalActive, arrivalProgress,
+                _levelTransferActive, transferProgress, _alienHitPending, alienHitProgress,
+                _levelArrivalActive, arrivalProgress,
                 _position, _yaw, _revision, aliens, _diamondColor);
         }
     }
@@ -189,7 +198,21 @@ public sealed class LabyrinthGame
             if (_alienSoundCooldown > 0f)
                 _alienSoundCooldown = Math.Max(0f, _alienSoundCooldown - dt);
 
-            if (_levelArrivalPending)
+            if (_alienHitPending)
+            {
+                _alienHitFadeTimer = Math.Max(0f, _alienHitFadeTimer - dt);
+                if (_alienHitSoundFinished)
+                {
+                    _alienHitPending = false;
+                    _alienHitSoundFinished = false;
+                    _alienHitFadeTimer = 0f;
+                    ResetCurrentLevelCore();
+                    _levelArrivalActive = true;
+                    _levelArrivalTimer = TeleportDuration;
+                    soundEvent = LabyrinthSoundEvent.AlienAppeared;
+                }
+            }
+            else if (_levelArrivalPending)
             {
                 _levelArrivalPending = false;
                 _levelArrivalActive = true;
@@ -291,7 +314,9 @@ public sealed class LabyrinthGame
 
                 if (CheckAlienHitCore())
                 {
-                    ResetCurrentLevelCore();
+                    _alienHitPending = true;
+                    _alienHitSoundFinished = false;
+                    _alienHitFadeTimer = TeleportDuration;
                     soundEvent = LabyrinthSoundEvent.AlienHit;
                 }
                 else if (soundEvent.HasValue)
@@ -331,7 +356,7 @@ public sealed class LabyrinthGame
         lock (_sync)
         {
             if (!_levelTransferPending && !_levelTransferActive &&
-                !_levelArrivalPending && !_levelArrivalActive)
+                !_levelArrivalPending && !_levelArrivalActive && !_alienHitPending)
                 _yaw = (_yaw + degrees) % 360f;
         }
     }
@@ -366,7 +391,7 @@ public sealed class LabyrinthGame
         lock (_sync)
         {
             if (_levelTransferPending || _levelTransferActive ||
-                _levelArrivalPending || _levelArrivalActive)
+                _levelArrivalPending || _levelArrivalActive || _alienHitPending)
                 return;
 
             var candidateX = new Vector2(_position.X + delta.X, _position.Y);
@@ -379,7 +404,9 @@ public sealed class LabyrinthGame
 
             if (CheckAlienHitCore())
             {
-                ResetCurrentLevelCore();
+                _alienHitPending = true;
+                _alienHitSoundFinished = false;
+                _alienHitFadeTimer = TeleportDuration;
                 soundEvent = LabyrinthSoundEvent.AlienHit;
             }
             else
@@ -468,6 +495,9 @@ public sealed class LabyrinthGame
         _levelArrivalPending = false;
         _levelArrivalActive = false;
         _levelArrivalTimer = 0f;
+        _alienHitPending = false;
+        _alienHitSoundFinished = false;
+        _alienHitFadeTimer = 0f;
         _position = CellToWorld(_start);
         _yaw = 0;
         ConfigureAliensForLevelCore(3.5f, 5.2f);
@@ -899,6 +929,8 @@ public sealed record LabyrinthSnapshot(
     bool ExitUnlocked,
     bool IsLevelTransferActive,
     float LevelTransferProgress,
+    bool IsAlienHitPending,
+    float AlienHitProgress,
     bool IsLevelArrivalActive,
     float LevelArrivalProgress,
     Vector2 Position,

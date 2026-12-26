@@ -20,7 +20,9 @@ internal sealed class LabyrinthGlesRenderer : Java.Lang.Object, GLSurfaceView.IR
     private readonly float[] _model = new float[16];
     private readonly float[] _alienModel = new float[16];
     private readonly float[] _mvp = new float[16];
+    private readonly float[] _identity = new float[16];
     private FloatBuffer? _vertices;
+    private FloatBuffer? _arrivalFadeVertices;
     private FloatBuffer? _diamondVertices;
     private int _diamondVertexCount;
     private FloatBuffer? _alienVertices;
@@ -154,6 +156,22 @@ void main() {
         _ringVertices.Put(ringMesh);
         _ringVertices.Position(0);
 
+        var arrivalFadeMesh = new float[]
+        {
+            -1f, -1f, 0f, 0f, 0f, 1f, 1f, 1f,
+             1f, -1f, 0f, 1f, 0f, 1f, 1f, 1f,
+             1f,  1f, 0f, 1f, 1f, 1f, 1f, 1f,
+            -1f, -1f, 0f, 0f, 0f, 1f, 1f, 1f,
+             1f,  1f, 0f, 1f, 1f, 1f, 1f, 1f,
+            -1f,  1f, 0f, 0f, 1f, 1f, 1f, 1f
+        };
+        var arrivalFadeBuffer = ByteBuffer.AllocateDirect(arrivalFadeMesh.Length * sizeof(float));
+        arrivalFadeBuffer.Order(ByteOrder.NativeOrder());
+        _arrivalFadeVertices = arrivalFadeBuffer.AsFloatBuffer();
+        _arrivalFadeVertices.Put(arrivalFadeMesh);
+        _arrivalFadeVertices.Position(0);
+        Matrix.SetIdentityM(_identity, 0);
+
         _lastElapsedSeconds = _clock.Elapsed.TotalSeconds;
         _meshRevision = -1;
     }
@@ -243,10 +261,11 @@ void main() {
         }
 
         if (_alienVertices != null &&
-            (snapshot.Aliens.Length > 0 || snapshot.IsLevelTransferActive || snapshot.IsLevelArrivalActive))
+            (snapshot.Aliens.Length > 0 || snapshot.IsLevelTransferActive ||
+             snapshot.IsAlienHitPending || snapshot.IsLevelArrivalActive))
         {
             var elapsed = (float)elapsedSeconds;
-            var hasBeam = snapshot.IsLevelTransferActive || snapshot.IsLevelArrivalActive;
+            var hasBeam = snapshot.IsLevelTransferActive || snapshot.IsAlienHitPending || snapshot.IsLevelArrivalActive;
             const float radToDeg = 180f / MathF.PI;
 
             GLES20.GlUniform1i(_useTextureLocation, 0);
@@ -387,14 +406,16 @@ void main() {
                     GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _ringVertexCount);
                 }
 
-                if (snapshot.IsLevelTransferActive || snapshot.IsLevelArrivalActive)
+                if (snapshot.IsLevelTransferActive || snapshot.IsAlienHitPending || snapshot.IsLevelArrivalActive)
                 {
                     var effectCell = snapshot.IsLevelArrivalActive ? snapshot.StartCell : snapshot.ExitCell;
-                    var effectX = effectCell.X * TileSize;
-                    var effectZ = effectCell.Z * TileSize;
+                    var effectX = snapshot.IsAlienHitPending ? snapshot.Position.X : effectCell.X * TileSize;
+                    var effectZ = snapshot.IsAlienHitPending ? snapshot.Position.Y : effectCell.Z * TileSize;
                     var effectProgress = snapshot.IsLevelArrivalActive
                         ? snapshot.LevelArrivalProgress
-                        : snapshot.LevelTransferProgress;
+                        : snapshot.IsAlienHitPending
+                            ? snapshot.AlienHitProgress
+                            : snapshot.LevelTransferProgress;
                     var progress = Math.Clamp(effectProgress, 0f, 1f);
                     GLES20.GlUniform1f(_alphaLocation, 0.34f + progress * 0.28f);
 
@@ -445,10 +466,47 @@ void main() {
             GLES20.GlUniform1f(_alphaLocation, 1f);
         }
 
+        var sceneVisibility = snapshot.IsLevelArrivalActive
+            ? snapshot.LevelArrivalProgress
+            : snapshot.IsAlienHitPending
+                ? 1f - snapshot.AlienHitProgress
+                : snapshot.IsLevelTransferActive
+                    ? 1f - snapshot.LevelTransferProgress
+                    : 1f;
+        if (sceneVisibility < 1f && _arrivalFadeVertices != null)
+            DrawSceneFade(sceneVisibility);
+
         GLES20.GlBindTexture(GLES20.GlTexture2d, 0);
         GLES20.GlDisableVertexAttribArray(_positionLocation);
         GLES20.GlDisableVertexAttribArray(_textureCoordinateLocation);
         GLES20.GlDisableVertexAttribArray(_colorLocation);
+    }
+
+    private void DrawSceneFade(float visibility)
+    {
+        const int stride = 8 * sizeof(float);
+        var fadeVertices = _arrivalFadeVertices!;
+        fadeVertices.Position(0);
+        GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, fadeVertices);
+        fadeVertices.Position(3);
+        GLES20.GlVertexAttribPointer(_textureCoordinateLocation, 2, GLES20.GlFloat, false, stride, fadeVertices);
+        fadeVertices.Position(5);
+        GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, fadeVertices);
+
+        GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _identity, 0);
+        GLES20.GlUniform1i(_useTextureLocation, 0);
+        GLES20.GlUniform1f(_alphaLocation, 1f - Math.Clamp(visibility, 0f, 1f));
+        GLES20.GlUniform3f(_tintLocation, 0f, 0f, 0f);
+        GLES20.GlEnable(GLES20.GlBlend);
+        GLES20.GlBlendFunc(GLES20.GlSrcAlpha, GLES20.GlOneMinusSrcAlpha);
+        GLES20.GlDisable(GLES20.GlDepthTest);
+        GLES20.GlDepthMask(false);
+        GLES20.GlDrawArrays(GLES20.GlTriangles, 0, 6);
+        GLES20.GlDepthMask(true);
+        GLES20.GlEnable(GLES20.GlDepthTest);
+        GLES20.GlDisable(GLES20.GlBlend);
+        GLES20.GlUniform1f(_alphaLocation, 1f);
+        GLES20.GlUniform3f(_tintLocation, 1f, 1f, 1f);
     }
 
     private void UpdateMesh(LabyrinthSnapshot snapshot)

@@ -32,6 +32,8 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
     private readonly uint _ringVao;
     private readonly uint _ringVbo;
     private readonly uint _ringVertexCount;
+    private readonly uint _arrivalFadeVao;
+    private readonly uint _arrivalFadeVbo;
     private readonly uint _program;
     private readonly int _modelLocation;
     private readonly int _viewLocation;
@@ -114,6 +116,22 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _ringVbo);
         fixed (float* data = ringVertices)
             _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(ringVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
+
+        var arrivalFadeVertices = new float[]
+        {
+            -1f, -1f, 0f, 0f, 0f, 1f, 1f, 1f,
+             1f, -1f, 0f, 1f, 0f, 1f, 1f, 1f,
+             1f,  1f, 0f, 1f, 1f, 1f, 1f, 1f,
+            -1f, -1f, 0f, 0f, 0f, 1f, 1f, 1f,
+             1f,  1f, 0f, 1f, 1f, 1f, 1f, 1f,
+            -1f,  1f, 0f, 0f, 1f, 1f, 1f, 1f
+        };
+        _arrivalFadeVao = _gl.GenVertexArray();
+        _arrivalFadeVbo = _gl.GenBuffer();
+        ConfigureVertexLayout(_arrivalFadeVao, _arrivalFadeVbo);
+        _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _arrivalFadeVbo);
+        fixed (float* data = arrivalFadeVertices)
+            _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(arrivalFadeVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, 0);
 
         LoadTextures();
@@ -191,10 +209,11 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
             _gl.Uniform3(_tintLocation, 1f, 1f, 1f);
         }
 
-        if (snapshot.Aliens.Length > 0 || snapshot.IsLevelTransferActive || snapshot.IsLevelArrivalActive)
+        if (snapshot.Aliens.Length > 0 || snapshot.IsLevelTransferActive ||
+            snapshot.IsAlienHitPending || snapshot.IsLevelArrivalActive)
         {
             var elapsed = (float)elapsedSeconds;
-            var hasBeam = snapshot.IsLevelTransferActive || snapshot.IsLevelArrivalActive;
+            var hasBeam = snapshot.IsLevelTransferActive || snapshot.IsAlienHitPending || snapshot.IsLevelArrivalActive;
 
             _gl.Uniform1(_useTextureLocation, 0);
             _gl.Enable(EnableCap.Blend);
@@ -290,14 +309,16 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
                     _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
                 }
 
-                if (snapshot.IsLevelTransferActive || snapshot.IsLevelArrivalActive)
+                if (snapshot.IsLevelTransferActive || snapshot.IsAlienHitPending || snapshot.IsLevelArrivalActive)
                 {
                     var effectCell = snapshot.IsLevelArrivalActive ? snapshot.StartCell : snapshot.ExitCell;
-                    var effectX = effectCell.X * TileSize;
-                    var effectZ = effectCell.Z * TileSize;
+                    var effectX = snapshot.IsAlienHitPending ? snapshot.Position.X : effectCell.X * TileSize;
+                    var effectZ = snapshot.IsAlienHitPending ? snapshot.Position.Y : effectCell.Z * TileSize;
                     var effectProgress = snapshot.IsLevelArrivalActive
                         ? snapshot.LevelArrivalProgress
-                        : snapshot.LevelTransferProgress;
+                        : snapshot.IsAlienHitPending
+                            ? snapshot.AlienHitProgress
+                            : snapshot.LevelTransferProgress;
                     var progress = Math.Clamp(effectProgress, 0f, 1f);
                     var beamModel = Matrix4x4.CreateRotationY(elapsed * 2.2f + effectX)
                         * Matrix4x4.CreateTranslation(effectX, 0f, effectZ);
@@ -329,8 +350,41 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
             _gl.Uniform1(_alphaLocation, 1f);
         }
 
+        var sceneVisibility = snapshot.IsLevelArrivalActive
+            ? snapshot.LevelArrivalProgress
+            : snapshot.IsAlienHitPending
+                ? 1f - snapshot.AlienHitProgress
+                : snapshot.IsLevelTransferActive
+                    ? 1f - snapshot.LevelTransferProgress
+                    : 1f;
+        if (sceneVisibility < 1f)
+            DrawSceneFade(sceneVisibility);
+
         _gl.BindTexture(TextureTarget.Texture2D, 0);
         _gl.BindVertexArray(0);
+    }
+
+    private void DrawSceneFade(float visibility)
+    {
+        var identity = Matrix4x4.Identity;
+        _gl.UseProgram(_program);
+        _gl.BindVertexArray(_arrivalFadeVao);
+        _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&identity);
+        _gl.UniformMatrix4(_viewLocation, 1, false, (float*)&identity);
+        _gl.UniformMatrix4(_projectionLocation, 1, false, (float*)&identity);
+        _gl.Uniform1(_useTextureLocation, 0);
+        _gl.Uniform1(_alphaLocation, 1f - Math.Clamp(visibility, 0f, 1f));
+        _gl.Uniform3(_tintLocation, 0f, 0f, 0f);
+        _gl.Enable(EnableCap.Blend);
+        _gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+        _gl.Disable(EnableCap.DepthTest);
+        _gl.DepthMask(false);
+        _gl.DrawArrays(PrimitiveType.Triangles, 0, 6);
+        _gl.DepthMask(true);
+        _gl.Enable(EnableCap.DepthTest);
+        _gl.Disable(EnableCap.Blend);
+        _gl.Uniform1(_alphaLocation, 1f);
+        _gl.Uniform3(_tintLocation, 1f, 1f, 1f);
     }
 
     private unsafe void UpdateMesh(LabyrinthSnapshot snapshot)
@@ -467,6 +521,8 @@ void main()
         _gl.DeleteVertexArray(_beamVao);
         _gl.DeleteBuffer(_ringVbo);
         _gl.DeleteVertexArray(_ringVao);
+        _gl.DeleteBuffer(_arrivalFadeVbo);
+        _gl.DeleteVertexArray(_arrivalFadeVao);
         _gl.DeleteProgram(_program);
     }
 }
