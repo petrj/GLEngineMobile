@@ -205,10 +205,80 @@ try
     $mappingArtifactPath = Join-Path $artifactDirectory "$artifactBaseName.mapping.txt"
     Copy-Item -LiteralPath $mappingPath -Destination $mappingArtifactPath -Force
 
+    $bundleToolCandidates = @()
+    $platformToolsPath = Join-Path $androidSdkDirectory 'platform-tools'
+    if (Test-Path -LiteralPath $platformToolsPath -PathType Container)
+    {
+        $bundleToolCandidates += Get-ChildItem -LiteralPath $platformToolsPath -Filter 'bundletool*.jar' -File
+    }
+
+    $dotnetInfoOutput = & $dotnetPath --info
+    if ($LASTEXITCODE -ne 0)
+    {
+        throw "Could not determine the .NET installation path using $dotnetPath."
+    }
+
+    $dotnetRoots = @($env:DOTNET_ROOT)
+    $basePathMatch = [regex]::Match(($dotnetInfoOutput -join "`n"), '(?m)^\s*Base Path:\s*(.+)$')
+    if ($basePathMatch.Success)
+    {
+        $sdkDirectory = Split-Path -Path $basePathMatch.Groups[1].Value.Trim() -Parent
+        $dotnetRoots += Split-Path -Path $sdkDirectory -Parent
+    }
+
+    foreach ($dotnetRoot in ($dotnetRoots | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique))
+    {
+        $androidPackRoot = Join-Path $dotnetRoot 'packs/Microsoft.Android.Sdk.Linux'
+        if (-not (Test-Path -LiteralPath $androidPackRoot -PathType Container))
+        {
+            continue
+        }
+
+        foreach ($androidPack in (Get-ChildItem -LiteralPath $androidPackRoot -Directory | Sort-Object { [version]$_.Name } -Descending))
+        {
+            $bundleToolPath = Join-Path $androidPack.FullName 'tools/bundletool.jar'
+            if (Test-Path -LiteralPath $bundleToolPath -PathType Leaf)
+            {
+                $bundleToolCandidates += Get-Item -LiteralPath $bundleToolPath
+            }
+        }
+    }
+
+    $bundleTool = $bundleToolCandidates | Select-Object -First 1
+    if ($null -eq $bundleTool)
+    {
+        throw 'bundletool was not found in the Android SDK or installed .NET Android workload.'
+    }
+
+    $javaPath = Join-Path $javaHome 'bin/java'
+    $apkPackage = $signedBundle |
+        ConvertTo-APK `
+            -Keystore $keystorePath `
+            -Alias $keyAlias `
+            -Password $storePassword `
+            -BundleTool $bundleTool.FullName `
+            -Java $javaPath
+    if ($LASTEXITCODE -ne 0 -or $null -eq $apkPackage -or -not (Test-Path -LiteralPath $apkPackage.FullName -PathType Leaf))
+    {
+        throw 'Could not create the signed universal APK from the Android App Bundle.'
+    }
+
+    $apkArtifactPath = Join-Path $artifactDirectory "$artifactBaseName.apk"
+    Copy-Item -LiteralPath $apkPackage.FullName -Destination $apkArtifactPath -Force
+
+    $nativeDebugSymbolsPath = Join-Path $artifactDirectory "$artifactBaseName.symbols.zip"
+    New-GooglePlayNativeDebugSymbols -AppBundle $signedBundle -OutputPath $nativeDebugSymbolsPath
+    if (-not (Test-Path -LiteralPath $nativeDebugSymbolsPath -PathType Leaf))
+    {
+        throw "Native debug symbols were not created: $nativeDebugSymbolsPath"
+    }
+
     $sha256 = (Get-FileHash -LiteralPath $artifactPath -Algorithm SHA256).Hash
     Write-Host 'Google Play bundle created and signature verified:' -ForegroundColor Green
     Write-Host "  AAB: $artifactPath"
+    Write-Host "  APK: $apkArtifactPath"
     Write-Host "  R8 mapping: $mappingArtifactPath"
+    Write-Host "  Native debug symbols: $nativeDebugSymbolsPath"
     Write-Host "  SHA-256: $sha256"
     Write-Host 'Upload the AAB to Play Console App Bundle Explorer to confirm its optimization scores.'
 }
