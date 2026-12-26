@@ -47,7 +47,7 @@ internal static class LabyrinthMesh
                 AddWall(builder, wallTexture, z0, z1, x1, false, wall);
         }
 
-        AddExitFrame(builder, snapshot.ExitCell, snapshot.ExitApproach.X != 0, snapshot.ExitUnlocked);
+        AddExitPortal(builder, snapshot.ExitCell, snapshot.ExitApproach, snapshot.ExitUnlocked);
         return builder.Build();
     }
 
@@ -183,22 +183,108 @@ internal static class LabyrinthMesh
         builder.AddQuad(texture, a, b, c, d, color);
     }
 
-    private static void AddExitFrame(MeshBuilder builder, (int X, int Z) cell, bool approachAlongX, bool unlocked)
+    private static void AddExitPortal(
+        MeshBuilder builder,
+        (int X, int Z) cell,
+        (int X, int Z) approach,
+        bool unlocked)
     {
-        var color = unlocked ? new Vector3(0.1f, 0.9f, 0.35f) : new Vector3(0.95f, 0.45f, 0.08f);
+        var approachAlongX = approach.X != 0;
+        var depthX = approachAlongX ? -Math.Sign(approach.X) : 0;
+        var depthZ = approachAlongX ? 0 : -Math.Sign(approach.Z);
         var centerX = cell.X * TileSize;
         var centerZ = cell.Z * TileSize;
-        if (approachAlongX)
-        {
-            AddBox(builder, centerX - 0.22f, 0, centerZ - 0.78f, centerX + 0.22f, 2.35f, centerZ - 0.53f, color);
-            AddBox(builder, centerX - 0.22f, 0, centerZ + 0.53f, centerX + 0.22f, 2.35f, centerZ + 0.78f, color);
-            AddBox(builder, centerX - 0.22f, 2.1f, centerZ - 0.78f, centerX + 0.22f, 2.35f, centerZ + 0.78f, color);
-            return;
-        }
+        Vector3 Point(float width, float y, float depth) =>
+            new(
+                centerX + (approachAlongX ? depth * depthX : width),
+                y,
+                centerZ + (approachAlongX ? width : depth * depthZ));
 
-        AddBox(builder, centerX - 0.78f, 0, centerZ - 0.22f, centerX - 0.53f, 2.35f, centerZ + 0.22f, color);
-        AddBox(builder, centerX + 0.53f, 0, centerZ - 0.22f, centerX + 0.78f, 2.35f, centerZ + 0.22f, color);
-        AddBox(builder, centerX - 0.78f, 2.1f, centerZ - 0.22f, centerX + 0.78f, 2.35f, centerZ + 0.22f, color);
+        var shellColor = unlocked
+            ? new Vector3(0.09f, 0.24f, 0.32f)
+            : new Vector3(0.28f, 0.17f, 0.10f);
+        var panelColor = unlocked
+            ? new Vector3(0.025f, 0.09f, 0.14f)
+            : new Vector3(0.12f, 0.065f, 0.035f);
+        var glowColor = unlocked
+            ? new Vector3(0.22f, 0.96f, 0.92f)
+            : new Vector3(0.88f, 0.42f, 0.12f);
+        const float topY = 0.085f;
+
+        AddOvalPlatform(builder, Point, 0.88f, 0.72f, 0.015f, topY, shellColor, panelColor);
+        AddOvalPlatformRing(builder, Point, 0.94f, 0.76f, 0.86f, 0.68f, topY + 0.005f, glowColor);
+        AddOvalPlatformRing(builder, Point, 0.74f, 0.56f, 0.67f, 0.49f, topY + 0.01f, shellColor);
+        AddOvalPlatformRing(builder, Point, 0.39f, 0.29f, 0.31f, 0.21f, topY + 0.015f, glowColor);
+
+        for (var side = -1; side <= 1; side += 2)
+        {
+            builder.AddQuad(null,
+                Point(side * 0.53f - 0.035f, topY + 0.012f, -0.10f),
+                Point(side * 0.53f + 0.035f, topY + 0.012f, -0.10f),
+                Point(side * 0.53f + 0.035f, topY + 0.012f, 0.10f),
+                Point(side * 0.53f - 0.035f, topY + 0.012f, 0.10f),
+                glowColor);
+            builder.AddQuad(null,
+                Point(-0.10f, topY + 0.012f, side * 0.43f - 0.025f),
+                Point(0.10f, topY + 0.012f, side * 0.43f - 0.025f),
+                Point(0.10f, topY + 0.012f, side * 0.43f + 0.025f),
+                Point(-0.10f, topY + 0.012f, side * 0.43f + 0.025f),
+                glowColor);
+        }
+    }
+
+    private static void AddOvalPlatform(
+        MeshBuilder builder,
+        Func<float, float, float, Vector3> point,
+        float width,
+        float depth,
+        float bottomY,
+        float topY,
+        Vector3 sideColor,
+        Vector3 topColor)
+    {
+        const int segments = 28;
+        var center = point(0f, topY, 0f);
+        for (var i = 0; i < segments; i++)
+        {
+            var angle0 = i * MathF.Tau / segments;
+            var angle1 = (i + 1) * MathF.Tau / segments;
+            var cos0 = MathF.Cos(angle0);
+            var sin0 = MathF.Sin(angle0);
+            var cos1 = MathF.Cos(angle1);
+            var sin1 = MathF.Sin(angle1);
+            var top0 = point(width * cos0, topY, depth * sin0);
+            var top1 = point(width * cos1, topY, depth * sin1);
+            var bottom0 = point(width * cos0, bottomY, depth * sin0);
+            var bottom1 = point(width * cos1, bottomY, depth * sin1);
+
+            builder.AddQuad(null, bottom0, bottom1, top1, top0, sideColor);
+            builder.AddTriangle(null, center, top0, top1, (i & 1) == 0 ? topColor : topColor * 0.78f);
+        }
+    }
+
+    private static void AddOvalPlatformRing(
+        MeshBuilder builder,
+        Func<float, float, float, Vector3> point,
+        float outerWidth,
+        float outerDepth,
+        float innerWidth,
+        float innerDepth,
+        float y,
+        Vector3 color)
+    {
+        const int segments = 28;
+        for (var i = 0; i < segments; i++)
+        {
+            var angle0 = i * MathF.Tau / segments;
+            var angle1 = (i + 1) * MathF.Tau / segments;
+            builder.AddQuad(null,
+                point(outerWidth * MathF.Cos(angle0), y, outerDepth * MathF.Sin(angle0)),
+                point(outerWidth * MathF.Cos(angle1), y, outerDepth * MathF.Sin(angle1)),
+                point(innerWidth * MathF.Cos(angle1), y, innerDepth * MathF.Sin(angle1)),
+                point(innerWidth * MathF.Cos(angle0), y, innerDepth * MathF.Sin(angle0)),
+                color);
+        }
     }
 
     public const float DiamondHeight = 0.88f;

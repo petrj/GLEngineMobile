@@ -191,10 +191,10 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
             _gl.Uniform3(_tintLocation, 1f, 1f, 1f);
         }
 
-        if (snapshot.Aliens.Length > 0)
+        if (snapshot.Aliens.Length > 0 || snapshot.IsLevelTransferActive)
         {
             var elapsed = (float)elapsedSeconds;
-            var hasBeam = false;
+            var hasBeam = snapshot.IsLevelTransferActive;
 
             _gl.Uniform1(_useTextureLocation, 0);
             _gl.Enable(EnableCap.Blend);
@@ -286,6 +286,33 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
 
                     var ring2 = Matrix4x4.CreateScale(rScale2, 1f, rScale2)
                         * Matrix4x4.CreateTranslation(alien.Position.X, y2, alien.Position.Y);
+                    _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&ring2);
+                    _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
+                }
+
+                if (snapshot.IsLevelTransferActive)
+                {
+                    var exitX = snapshot.ExitCell.X * TileSize;
+                    var exitZ = snapshot.ExitCell.Z * TileSize;
+                    var progress = Math.Clamp(snapshot.LevelTransferProgress, 0f, 1f);
+                    var beamModel = Matrix4x4.CreateRotationY(elapsed * 2.2f + exitX)
+                        * Matrix4x4.CreateTranslation(exitX, 0f, exitZ);
+                    _gl.Uniform1(_alphaLocation, 0.34f + progress * 0.28f);
+                    _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&beamModel);
+                    _gl.DrawArrays(PrimitiveType.Triangles, 0, _beamVertexCount);
+
+                    _gl.BindVertexArray(_ringVao);
+                    var y1 = 0.08f + progress * 1.92f;
+                    var y2 = 2.00f - progress * 1.92f;
+                    _gl.Uniform1(_alphaLocation, 0.85f);
+
+                    var ring1 = Matrix4x4.CreateScale(1.20f, 1f, 1.20f)
+                        * Matrix4x4.CreateTranslation(exitX, y1, exitZ);
+                    _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&ring1);
+                    _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
+
+                    var ring2 = Matrix4x4.CreateScale(1.42f, 1f, 1.42f)
+                        * Matrix4x4.CreateTranslation(exitX, y2, exitZ);
                     _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&ring2);
                     _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
                 }

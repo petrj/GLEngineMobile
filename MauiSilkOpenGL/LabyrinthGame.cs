@@ -37,8 +37,9 @@ public sealed class LabyrinthGame
     private const float TileSize = 2.2f;
     private const float PlayerRadius = 0.32f;
     private const float WalkSpeed = 2.4f;
-    private const float AlienAppearDuration = 0.90f;
-    private const float AlienDisappearDuration = 0.90f;
+    private const float TeleportDuration = 0.90f;
+    private const float AlienAppearDuration = TeleportDuration;
+    private const float AlienDisappearDuration = TeleportDuration;
     private const float AlienTouchRadius = TileSize * 0.36f;
     private const float AlienMinSpawnDistance = TileSize * 1.9f;
     private const float AlienNearMaxDistance = TileSize * 7.5f;
@@ -91,6 +92,9 @@ public sealed class LabyrinthGame
     private DiamondColor _diamondColor = DiamondColor.Blue;
     private int _revision;
     private bool _wasNearLockedExit;
+    private bool _levelTransferPending;
+    private bool _levelTransferActive;
+    private float _levelTransferTimer;
 
     public event Action<LabyrinthSoundEvent>? SoundRequested;
     public event Action<int>? LevelCompleted;
@@ -143,7 +147,11 @@ public sealed class LabyrinthGame
             var previous = _path[^2];
             var exitApproach = (_exit.X - previous.X, _exit.Z - previous.Z);
             var aliens = CreateAlienSnapshotsCore();
-            return new LabyrinthSnapshot(cells.ToArray(), _diamonds.ToArray(), _start, _exit, exitApproach, _diamonds.Count == 0, _position, _yaw, _revision, aliens, _diamondColor);
+            var transferProgress = _levelTransferActive
+                ? 1f - _levelTransferTimer / TeleportDuration
+                : 0f;
+            return new LabyrinthSnapshot(cells.ToArray(), _diamonds.ToArray(), _start, _exit, exitApproach, _diamonds.Count == 0,
+                _levelTransferActive, transferProgress, _position, _yaw, _revision, aliens, _diamondColor);
         }
     }
 
@@ -154,84 +162,111 @@ public sealed class LabyrinthGame
             return;
 
         LabyrinthSoundEvent? soundEvent = null;
+        int? completedLevel = null;
         var bestSoundDistance = float.PositiveInfinity;
         lock (_sync)
         {
             if (_alienSoundCooldown > 0f)
                 _alienSoundCooldown = Math.Max(0f, _alienSoundCooldown - dt);
 
-            for (var i = 0; i < _aliens.Count; i++)
+            if (_levelTransferPending)
             {
-                var alien = _aliens[i];
-                alien.Timer -= dt;
-                if (alien.Phase == AlienPhase.Hidden)
+                _levelTransferPending = false;
+                _levelTransferActive = true;
+                _levelTransferTimer = TeleportDuration;
+                soundEvent = LabyrinthSoundEvent.AlienDisappeared;
+            }
+            else if (_levelTransferActive)
+            {
+                _levelTransferTimer = Math.Max(0f, _levelTransferTimer - dt);
+                if (_levelTransferTimer <= 0f)
                 {
-                    if (alien.Timer <= 0f)
-                    {
-                        var preferNear = i == 0 || !HasActiveAlienNearPlayerCore(AlienNearMaxDistance * 1.15f);
-                        if (TrySpawnAlienCore(alien, preferNear))
-                        {
-                            alien.Phase = AlienPhase.Appearing;
-                            alien.PhaseDuration = AlienAppearDuration;
-                            alien.Timer = AlienAppearDuration;
-                            ConsiderTeleportSoundCore(alien, LabyrinthSoundEvent.AlienAppeared, ref soundEvent, ref bestSoundDistance);
-                        }
-                        else
-                        {
-                            alien.Timer = NextRange(1.5f, 3.0f);
-                        }
-                    }
-                }
-                else if (alien.Phase == AlienPhase.Appearing)
-                {
-                    UpdateAlienFacingCore(alien);
-                    UpdateAlienArmsCore(alien, dt);
-                    if (alien.Timer <= 0f)
-                    {
-                        alien.Phase = AlienPhase.Visible;
-                        alien.PhaseDuration = NextRange(4.5f, 7.5f);
-                        alien.Timer = alien.PhaseDuration;
-                    }
-                }
-                else if (alien.Phase == AlienPhase.Visible)
-                {
-                    UpdateAlienFacingCore(alien);
-                    UpdateAlienArmsCore(alien, dt);
-                    if (alien.Timer <= 0f)
-                    {
-                        alien.Phase = AlienPhase.Disappearing;
-                        alien.PhaseDuration = AlienDisappearDuration;
-                        alien.Timer = AlienDisappearDuration;
-                        ConsiderTeleportSoundCore(alien, LabyrinthSoundEvent.AlienDisappeared, ref soundEvent, ref bestSoundDistance);
-                    }
-                }
-                else // Disappearing
-                {
-                    UpdateAlienFacingCore(alien);
-                    UpdateAlienArmsCore(alien, dt);
-                    if (alien.Timer <= 0f)
-                    {
-                        alien.Phase = AlienPhase.Hidden;
-                        // Slightly shorter hidden window when there's only 1 alien; staggered comfortably for larger squads
-                        var maxHidden = _aliens.Count == 1 ? 7.0f : 8.5f + Math.Min(_aliens.Count, 4) * 0.6f;
-                        alien.PhaseDuration = NextRange(3.2f, maxHidden);
-                        alien.Timer = alien.PhaseDuration;
-                    }
+                    _levelTransferActive = false;
+                    _level++;
+                    GenerateLevel();
+                    completedLevel = _level;
                 }
             }
+            else
+            {
+                for (var i = 0; i < _aliens.Count; i++)
+                {
+                    var alien = _aliens[i];
+                    alien.Timer -= dt;
+                    if (alien.Phase == AlienPhase.Hidden)
+                    {
+                        if (alien.Timer <= 0f)
+                        {
+                            var preferNear = i == 0 || !HasActiveAlienNearPlayerCore(AlienNearMaxDistance * 1.15f);
+                            if (TrySpawnAlienCore(alien, preferNear))
+                            {
+                                alien.Phase = AlienPhase.Appearing;
+                                alien.PhaseDuration = AlienAppearDuration;
+                                alien.Timer = AlienAppearDuration;
+                                ConsiderTeleportSoundCore(alien, LabyrinthSoundEvent.AlienAppeared, ref soundEvent, ref bestSoundDistance);
+                            }
+                            else
+                            {
+                                alien.Timer = NextRange(1.5f, 3.0f);
+                            }
+                        }
+                    }
+                    else if (alien.Phase == AlienPhase.Appearing)
+                    {
+                        UpdateAlienFacingCore(alien);
+                        UpdateAlienArmsCore(alien, dt);
+                        if (alien.Timer <= 0f)
+                        {
+                            alien.Phase = AlienPhase.Visible;
+                            alien.PhaseDuration = NextRange(4.5f, 7.5f);
+                            alien.Timer = alien.PhaseDuration;
+                        }
+                    }
+                    else if (alien.Phase == AlienPhase.Visible)
+                    {
+                        UpdateAlienFacingCore(alien);
+                        UpdateAlienArmsCore(alien, dt);
+                        if (alien.Timer <= 0f)
+                        {
+                            alien.Phase = AlienPhase.Disappearing;
+                            alien.PhaseDuration = AlienDisappearDuration;
+                            alien.Timer = AlienDisappearDuration;
+                            ConsiderTeleportSoundCore(alien, LabyrinthSoundEvent.AlienDisappeared, ref soundEvent, ref bestSoundDistance);
+                        }
+                    }
+                    else // Disappearing
+                    {
+                        UpdateAlienFacingCore(alien);
+                        UpdateAlienArmsCore(alien, dt);
+                        if (alien.Timer <= 0f)
+                        {
+                            alien.Phase = AlienPhase.Hidden;
+                            // Slightly shorter hidden window when there's only 1 alien; staggered comfortably for larger squads
+                            var maxHidden = _aliens.Count == 1 ? 7.0f : 8.5f + Math.Min(_aliens.Count, 4) * 0.6f;
+                            alien.PhaseDuration = NextRange(3.2f, maxHidden);
+                            alien.Timer = alien.PhaseDuration;
+                        }
+                    }
+                }
 
-            if (CheckAlienHitCore())
-            {
-                ResetCurrentLevelCore();
-                soundEvent = LabyrinthSoundEvent.AlienHit;
-            }
-            else if (soundEvent.HasValue)
-            {
-                _alienSoundCooldown = AlienSoundCooldownSeconds;
+                if (CheckAlienHitCore())
+                {
+                    ResetCurrentLevelCore();
+                    soundEvent = LabyrinthSoundEvent.AlienHit;
+                }
+                else if (soundEvent.HasValue)
+                {
+                    _alienSoundCooldown = AlienSoundCooldownSeconds;
+                }
             }
         }
 
-        if (soundEvent.HasValue)
+        if (completedLevel.HasValue)
+        {
+            LevelCompleted?.Invoke(completedLevel.Value);
+            SoundRequested?.Invoke(LabyrinthSoundEvent.AlienAppeared);
+        }
+        else if (soundEvent.HasValue)
             SoundRequested?.Invoke(soundEvent.Value);
     }
 
@@ -256,7 +291,10 @@ public sealed class LabyrinthGame
     public void Rotate(float degrees)
     {
         lock (_sync)
-            _yaw = (_yaw + degrees) % 360f;
+        {
+            if (!_levelTransferPending && !_levelTransferActive)
+                _yaw = (_yaw + degrees) % 360f;
+        }
     }
 
     public void Restart()
@@ -289,10 +327,12 @@ public sealed class LabyrinthGame
     private void TryMove(Vector2 delta)
     {
         LabyrinthSoundEvent? soundEvent = null;
-        int? completedLevel = null;
 
         lock (_sync)
         {
+            if (_levelTransferPending || _levelTransferActive)
+                return;
+
             var candidateX = new Vector2(_position.X + delta.X, _position.Y);
             if (CanOccupyCore(candidateX))
                 _position = candidateX;
@@ -326,20 +366,14 @@ public sealed class LabyrinthGame
 
                 if (_diamonds.Count == 0 && nearExit)
                 {
-                    _level++;
-                    GenerateLevel();
-                    completedLevel = _level;
+                    _levelTransferPending = true;
+                    soundEvent = LabyrinthSoundEvent.LevelComplete;
                 }
             }
         }
 
-        if (completedLevel.HasValue)
-            LevelCompleted?.Invoke(completedLevel.Value);
-
         if (soundEvent.HasValue)
             SoundRequested?.Invoke(soundEvent.Value);
-        if (completedLevel.HasValue)
-            SoundRequested?.Invoke(LabyrinthSoundEvent.LevelComplete);
     }
 
     private bool CanOccupyCore(Vector2 pos)
@@ -390,6 +424,9 @@ public sealed class LabyrinthGame
         _diamondColor = PickDiamondColorForLevel();
         _collected = 0;
         _wasNearLockedExit = false;
+        _levelTransferPending = false;
+        _levelTransferActive = false;
+        _levelTransferTimer = 0f;
         _position = CellToWorld(_start);
         _yaw = 0;
         ConfigureAliensForLevelCore(3.5f, 5.2f);
@@ -819,6 +856,8 @@ public sealed record LabyrinthSnapshot(
     (int X, int Z) ExitCell,
     (int X, int Z) ExitApproach,
     bool ExitUnlocked,
+    bool IsLevelTransferActive,
+    float LevelTransferProgress,
     Vector2 Position,
     float Yaw,
     int Revision,

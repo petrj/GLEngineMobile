@@ -1,17 +1,17 @@
-# GL Engine Demos - .NET MAUI and OpenGL
+# Eeasy 3D Labyrinth
 
-This MAUI app hosts two migrated Xamarin/OpenTK scenes: **Easy 3D Labyrinth** and **SpaceDemo**. The labyrinth is a first-person, procedurally generated corridor maze: collect its diamonds to unlock the exit, then find the exit to advance to a harder level. SpaceDemo displays a rotating Earth and Moon, an orbiting Enterprise, a Borg cube, and a star field. Its Enterprise mesh is triangulated from the legacy `enterprise.xml` export into `Resources/Raw/SpaceTextures/enterprise.mesh` and shared by the desktop and Android renderers. Regenerate the mesh after editing the XML with `pwsh -File Tools/ConvertEnterpriseXml.ps1`.
+**Eeasy 3D Labyrinth** is a 3D game for Android and Windows, built with .NET MAUI and OpenGL. Explore procedurally generated corridors, collect diamonds to unlock the exit, and use its oval teleport pad to progress through harder levels.
 
 ## Gameplay and controls
 
-- Choose either scene on the MAUI page. On desktop, launch the native Silk.NET window; in SpaceDemo use **W/S** or up/down to tilt, **A/D** or left/right to orbit the view, and **Q/E** to zoom. In the labyrinth, **W/S** moves, **A/D** or left/right turns, and **Q/E** strafes. The on-page and Android turn buttons follow the same left/right direction.
-- Android uses a native OpenGL ES surface and scene-specific on-screen controls. SpaceDemo also supports one-finger drag to look and pinch to zoom. Use Back or Close to return.
-- Labyrinth level length and diamond count increase with progression. Movement is constrained to generated corridor cells, collectibles update the mesh, and the exit changes appearance when unlocked.
-- The labyrinth uses the original Xamarin image textures for its floors, ceilings, walls, special start/exit tiles, and diamonds. SpaceDemo uses the original Earth, Moon, Enterprise, and Borg textures; its orbital geometry and star field are generated in code.
+- On Windows, launch the native Silk.NET window. **W/S** moves, **A/D** or left/right turns, and **Q/E** strafes. The on-page and Android turn buttons follow the same left/right direction.
+- Android uses a native OpenGL ES surface with on-screen movement controls. Use Back or Close to return.
+- Labyrinth level length and diamond count increase with progression. Movement is constrained to generated corridor cells, collectibles update the mesh, and the exit becomes a compact oval floor pad when unlocked. Stepping onto it plays the level-complete sound; the alien-disappearance sound plays as the teleport beam starts, followed by the alien-appearance sound on arrival at the next level.
+- The labyrinth uses the original Xamarin image textures for its floors, ceilings, walls, special start/exit tiles, and diamonds.
 
 ## Architecture
 
-`LabyrinthGame` owns the platform-neutral maze, movement, collision, collection, and level rules. It exposes consistent snapshots for rendering. `LabyrinthMesh` groups textured floors, ceilings, walls, and diamonds into material batches while keeping the exit frame colored. `LabyrinthTextureLoader` reads the packaged original images and decodes them for both renderers.
+`LabyrinthGame` owns the platform-neutral maze, movement, collision, collection, and level rules. It exposes consistent snapshots for rendering. `LabyrinthMesh` groups textured floors, ceilings, walls, and diamonds into material batches while building the exit pad from colored geometry. `LabyrinthTextureLoader` reads the packaged original images and decodes them for both renderers.
 
 On Windows and Mac Catalyst, `SilkGlWindow` runs its Silk.NET event loop and OpenGL renderer on a dedicated thread, keeping MAUI responsive. On Android, a native `GLSurfaceView` renders the same game model with OpenGL ES 2.0. The desktop input and Android touch controls both drive the same game rules.
 
@@ -30,17 +30,14 @@ On Windows and Mac Catalyst, `SilkGlWindow` runs its Silk.NET event loop and Ope
 MauiSilkOpenGL/
 ├── LabyrinthGame.cs              # Shared procedural labyrinth model and rules
 ├── LabyrinthMesh.cs              # Shared labyrinth geometry builder
-├── SpaceDemoModel.cs             # Scene choice and orbit camera state
-├── MainPage.xaml(.cs)            # Scene picker, launch, telemetry, and controls
+├── MainPage.xaml(.cs)            # Game launch, telemetry, and controls
 ├── OpenGL/
 │   ├── SilkGlWindow.cs            # Desktop window, keyboard input, and lifecycle
 │   ├── LabyrinthGlRenderer.cs     # Silk.NET labyrinth renderer
-│   ├── LabyrinthTextureLoader.cs  # Packaged maze texture loading
-│   └── SpaceDemoGlRenderer.cs     # Silk.NET space scene renderer
+│   └── LabyrinthTextureLoader.cs  # Packaged maze texture loading
 └── Platforms/Android/
-    ├── OpenGlActivity.cs          # Android scene HUD and touch controls
-    ├── LabyrinthGlesRenderer.cs   # OpenGL ES labyrinth renderer
-    └── SpaceDemoGlesRenderer.cs   # OpenGL ES space scene renderer
+    ├── OpenGlActivity.cs          # Android game HUD and touch controls
+    └── LabyrinthGlesRenderer.cs   # OpenGL ES labyrinth renderer
 ```
 
 ---
