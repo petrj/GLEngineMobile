@@ -11,6 +11,7 @@ public partial class MainPage : ContentPage
 {
     private const string ShowOnScreenControlsPreference = "ShowOnScreenControls";
     private const string TouchControlModePreference = "TouchControlMode";
+    private static readonly Uri WebsiteUri = new("https://easy3dlabyrinth.petrjanousek.net/");
 #if !ANDROID
     private readonly SilkGlWindow _glWindow = new();
 #endif
@@ -18,6 +19,7 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
+        Loaded += OnMainPageLoaded;
         FlowDirection = LocalizationManager.IsRightToLeft
             ? FlowDirection.RightToLeft
             : FlowDirection.LeftToRight;
@@ -49,6 +51,46 @@ public partial class MainPage : ContentPage
         UpdateSavedLevelLabel();
 #if DEBUG
         SpaceDemoBtn.IsVisible = true;
+#endif
+    }
+
+    private void OnMainPageLoaded(object? sender, EventArgs e)
+    {
+#if ANDROID
+        var focusOrder = new VisualElement[]
+        {
+            LaunchBtn,
+            NoOnScreenControlsRadio,
+            OnScreenButtonsRadio,
+            MultiTouchControlsRadio,
+            StartFromBeginningCheckBox,
+            LanguagePicker,
+            WebsiteLinkButton,
+            SpaceDemoBtn
+        };
+        var focusableViews = focusOrder
+            .Where(element => element.IsVisible)
+            .Select(element => element.Handler?.PlatformView as Android.Views.View
+                ?? throw new InvalidOperationException($"No Android view is available for {element.GetType().Name}."))
+            .ToArray();
+
+        for (var index = 0; index < focusableViews.Length; index++)
+        {
+            var current = focusableViews[index];
+            current.Focusable = true;
+            current.FocusableInTouchMode = true;
+            if (current.Id < 0)
+                current.Id = Android.Views.View.GenerateViewId();
+
+            if (index > 0)
+                current.NextFocusUpId = focusableViews[index - 1].Id;
+            if (index < focusableViews.Length - 1)
+            {
+                var nextId = focusableViews[index + 1].Id;
+                current.NextFocusDownId = nextId;
+                current.NextFocusForwardId = nextId;
+            }
+        }
 #endif
     }
 
@@ -117,6 +159,12 @@ public partial class MainPage : ContentPage
     private void OnLaunchClicked(object? sender, EventArgs e) => LaunchScene(GameSceneMode.Labyrinth);
 
     private void OnStartSpaceDemoClicked(object? sender, EventArgs e) => LaunchScene(GameSceneMode.SpaceDemo);
+
+    private async void OnWebsiteLinkClicked(object? sender, EventArgs e)
+    {
+        if (!await Launcher.Default.TryOpenAsync(WebsiteUri))
+            await DisplayAlertAsync("Unable to open website", WebsiteUri.ToString(), "OK");
+    }
 
     private void LaunchScene(GameSceneMode mode)
     {

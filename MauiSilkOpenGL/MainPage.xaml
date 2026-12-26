@@ -96,6 +96,14 @@
                                                     <Setter Property="TextColor" Value="#06101B" />
                                                 </VisualState.Setters>
                                             </VisualState>
+                                            <VisualState Name="Focused">
+                                                <VisualState.Setters>
+                                                    <Setter Property="BackgroundColor" Value="#38BDF8" />
+                                                    <Setter Property="TextColor" Value="#06101B" />
+                                                    <Setter Property="BorderColor" Value="#67E8F9" />
+                                                    <Setter Property="BorderWidth" Value="2" />
+                                                </VisualState.Setters>
+                                            </VisualState>
                                             <VisualState Name="Disabled">
                                                 <VisualState.Setters>
                                                     <Setter Property="BackgroundColor" Value="#1B2638" />
@@ -264,6 +272,41 @@
                                         TextColor="#F8FAFC"
                                         SelectedIndexChanged="OnLanguageChanged" />
                             </Grid>
+
+                            <Button x:Name="WebsiteLinkButton"
+                                    Text="easy3dlabyrinth.petrjanousek.net"
+                                    FontSize="13"
+                                    BackgroundColor="Transparent"
+                                    TextColor="#67E8F9"
+                                    BorderColor="Transparent"
+                                    BorderWidth="0"
+                                    HorizontalOptions="Center"
+                                    SemanticProperties.Description="Open the Easy 3D Labyrinth website"
+                                    Clicked="OnWebsiteLinkClicked">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup Name="CommonStates">
+                                        <VisualState Name="Normal">
+                                            <VisualState.Setters>
+                                                <Setter Property="TextColor" Value="#67E8F9" />
+                                                <Setter Property="BackgroundColor" Value="Transparent" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState Name="Focused">
+                                            <VisualState.Setters>
+                                                <Setter Property="TextColor" Value="#F8FAFC" />
+                                                <Setter Property="BackgroundColor" Value="#172032" />
+                                                <Setter Property="BorderColor" Value="#22D3EE" />
+                                                <Setter Property="BorderWidth" Value="2" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Property="TextColor" Value="#F8FAFC" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Button>
                         </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>

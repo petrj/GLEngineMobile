@@ -143,6 +143,7 @@ try
         --configuration Release `
         --framework $framework `
         "-p:AndroidPackageFormats=aab" `
+        '-p:AndroidBuildApplicationPackage=true' `
         '-p:AndroidKeyStore=true' `
         "-p:AndroidSigningKeyStore=$keystorePath" `
         "-p:AndroidSigningKeyAlias=$keyAlias" `
