@@ -96,7 +96,7 @@ public class OpenGlActivity : AndroidActivity
             ViewGroup.LayoutParams.MatchParent));
         var showOnScreenControls = Intent?.GetBooleanExtra("showOnScreenControls", true) ?? true;
 
-        // Compact single-row header overlay (title + objective on left, compact close button on right)
+        // Compact header overlay (objective on left, compact close button on right)
         var basePadH = Dp(12);
         var basePadV = Dp(6);
         _headerLayout = new LinearLayout(this)
@@ -112,19 +112,23 @@ public class OpenGlActivity : AndroidActivity
             Orientation = Orientation.Vertical
         };
 
-        var titleLabel = new TextView(this)
+        if (_sceneMode == GameSceneMode.SpaceDemo)
         {
-            Text = _sceneMode == GameSceneMode.SpaceDemo ? "SpaceDemo" : "Easy 3D Labyrinth",
-            TextSize = 15,
-            Typeface = Typeface.DefaultBold
-        };
-        titleLabel.SetSingleLine(true);
-        titleLabel.SetTextColor(global::Android.Graphics.Color.White);
-        textColumn.AddView(titleLabel);
+            var titleLabel = new TextView(this)
+            {
+                Text = "SpaceDemo",
+                TextSize = 15,
+                Typeface = Typeface.DefaultBold
+            };
+            titleLabel.SetSingleLine(true);
+            titleLabel.SetTextColor(global::Android.Graphics.Color.White);
+            textColumn.AddView(titleLabel);
+        }
 
         _objectiveLabel = new TextView(this)
         {
-            TextSize = 12
+            TextSize = _sceneMode == GameSceneMode.SpaceDemo ? 12 : 14,
+            Typeface = _sceneMode == GameSceneMode.SpaceDemo ? Typeface.Default : Typeface.DefaultBold
         };
         _objectiveLabel.SetSingleLine(true);
         _objectiveLabel.SetTextColor(global::Android.Graphics.Color.Rgb(203, 213, 225));

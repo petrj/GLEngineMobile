@@ -109,10 +109,6 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
         var dpiScale = window.Size.Y > 0 ? Math.Clamp(height / window.Size.Y, 1f, 3f) : 1f;
 
         var isSpace = sceneMode == GameSceneMode.SpaceDemo;
-        var title = isSpace ? "SpaceDemo" : "Easy 3D Labyrinth";
-        var subtitle = isSpace
-            ? "Earth, Moon, Enterprise and Borg cube"
-            : "Collect every diamond to unlock the exit";
         var objective = isSpace
             ? "Enterprise in orbit \u00B7 WASD/arrows rotate, Q/E zoom"
             : $"Level {game.Level}  |  {game.Collected}/{game.DiamondGoal}  |  {(game.ExitUnlocked ? "Exit unlocked" : "Collect diamonds")}";
@@ -126,27 +122,31 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
         var gap1 = 2f * dpiScale;
         var gap2 = 4f * dpiScale;
 
-        var titleScale = (22f * dpiScale) / _baseFontSize;
-        var subtitleScale = (13.5f * dpiScale) / _baseFontSize;
         var objectiveScale = (14.5f * dpiScale) / _baseFontSize;
 
-        var titleLineH = _lineHeight * titleScale;
-        var subtitleLineH = _lineHeight * subtitleScale;
         var objectiveLineH = _lineHeight * objectiveScale;
-        var bannerHeight = padTop + titleLineH + gap1 + subtitleLineH + gap2 + objectiveLineH + padBottom;
+        var bannerHeight = isSpace
+            ? padTop + _lineHeight * (22f * dpiScale / _baseFontSize) + gap1 +
+                _lineHeight * (13.5f * dpiScale / _baseFontSize) + gap2 + objectiveLineH + padBottom
+            : padTop + objectiveLineH + padBottom;
 
         _rectVertices.Clear();
         _textVertices.Clear();
 
-        // Dark slate semi-transparent header banner (matches Android OpenGlActivity headerLayout)
+        // Dark slate semi-transparent header banner.
         AddRect(_rectVertices, 0f, 0f, width, bannerHeight, new Vector4(15f / 255f, 23f / 255f, 42f / 255f, 0.78f));
         AddRect(_rectVertices, 0f, bannerHeight - dpiScale, width, dpiScale, new Vector4(148f / 255f, 163f / 255f, 184f / 255f, 0.30f));
 
         var cursorY = padTop;
-        AddText(title, SemiboldWeight, padX, cursorY, titleScale, new Vector4(1f, 1f, 1f, 1f));
-        cursorY += titleLineH + gap1;
-        AddText(subtitle, RegularWeight, padX, cursorY, subtitleScale, new Vector4(148f / 255f, 163f / 255f, 184f / 255f, 1f));
-        cursorY += subtitleLineH + gap2;
+        if (isSpace)
+        {
+            var titleScale = (22f * dpiScale) / _baseFontSize;
+            var subtitleScale = (13.5f * dpiScale) / _baseFontSize;
+            AddText("SpaceDemo", SemiboldWeight, padX, cursorY, titleScale, new Vector4(1f, 1f, 1f, 1f));
+            cursorY += _lineHeight * titleScale + gap1;
+            AddText("Earth, Moon, Enterprise and Borg cube", RegularWeight, padX, cursorY, subtitleScale, new Vector4(148f / 255f, 163f / 255f, 184f / 255f, 1f));
+            cursorY += _lineHeight * subtitleScale + gap2;
+        }
         AddText(objective, SemiboldWeight, padX, cursorY, objectiveScale, objectiveColor);
 
         // Corner touch/click controls (bottom-left: Forward/Backward; bottom-right: Left/Right)
