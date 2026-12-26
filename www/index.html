@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Explore a 3D maze, collect every diamond, avoid aliens, and find the exit in Easy 3D Labyrinth.">
+  <title>Easy 3D Labyrinth</title>
+  <link rel="stylesheet" href="files/styles.css">
+</head>
+<body>
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="Easy 3D Labyrinth home">
+        <span class="brand-mark" aria-hidden="true">3D</span>
+        <span>Easy 3D Labyrinth</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="index.html" aria-current="page">Game</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">A first-person maze adventure</p>
+          <h1>Find the way out.</h1>
+          <p class="hero-description">
+            Explore a 3D labyrinth, collect the diamonds, and reach the teleport pad
+            to unlock your next level. Keep an eye out for the aliens along the way.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#screenshots">View screenshots</a>
+            <a class="button button-secondary" href="https://github.com/petrj/GLEngineMobile" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+          </div>
+          <div class="platform-list" aria-label="Available platforms">
+            <span class="platform-chip">Windows</span>
+            <span class="platform-chip">Android</span>
+          </div>
+        </div>
+        <aside class="hero-card" aria-label="The goal">
+          <span class="hero-card-icon" aria-hidden="true">◇</span>
+          <p class="hero-card-label">Your mission</p>
+          <p class="hero-card-title">Collect every diamond.</p>
+          <p class="hero-card-copy">Unlock the exit, then step onto the teleport pad to continue.</p>
+        </aside>
+      </section>
+
+      <section class="section" aria-labelledby="about-title">
+        <div class="section-heading">
+          <p class="eyebrow">The game</p>
+          <h2 id="about-title">A new maze to master</h2>
+          <p>Easy 3D Labyrinth is a single-player 3D game for Windows and Android.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="card">
+            <span class="feature-icon" aria-hidden="true">▦</span>
+            <h3>Explore the labyrinth</h3>
+            <p>Find your route through 3D corridors and discover what waits around each turn.</p>
+          </article>
+          <article class="card">
+            <span class="feature-icon" aria-hidden="true">◇</span>
+            <h3>Collect and escape</h3>
+            <p>Gather all the diamonds to unlock the exit, then reach the teleport pad.</p>
+          </article>
+          <article class="card">
+            <span class="feature-icon" aria-hidden="true">✦</span>
+            <h3>Watch for aliens</h3>
+            <p>Keep moving and avoid the aliens as you work your way through each level.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="screenshots" aria-labelledby="screenshots-title">
+        <div class="section-heading">
+          <p class="eyebrow">Take a look</p>
+          <h2 id="screenshots-title">Screenshots</h2>
+          <p>A glimpse inside the labyrinth.</p>
+        </div>
+        <div class="screenshot-grid">
+          <figure class="screenshot-card">
+            <a href="Screenshots/maze-corridor.png" target="_blank" rel="noopener noreferrer" aria-label="Open the corridor screenshot at full size">
+              <img src="Screenshots/maze-corridor.png" alt="A gray alien in a metallic labyrinth corridor" loading="lazy">
+            </a>
+            <figcaption>Keep an eye out around every corner.</figcaption>
+          </figure>
+          <figure class="screenshot-card">
+            <a href="Screenshots/maze-exit-unlocked.png" target="_blank" rel="noopener noreferrer" aria-label="Open the unlocked exit screenshot at full size">
+              <img src="Screenshots/maze-exit-unlocked.png" alt="The glowing teleport pad after the exit is unlocked" loading="lazy">
+            </a>
+            <figcaption>Collect every diamond to unlock the exit.</figcaption>
+          </figure>
+          <figure class="screenshot-card">
+            <a href="Screenshots/collect-a-diamond.png" target="_blank" rel="noopener noreferrer" aria-label="Open the diamond screenshot at full size">
+              <img src="Screenshots/collect-a-diamond.png" alt="A red diamond waiting in a futuristic corridor" loading="lazy">
+            </a>
+            <figcaption>Find the diamonds hidden throughout the maze.</figcaption>
+          </figure>
+          <figure class="screenshot-card">
+            <a href="Screenshots/alien-chamber.png" target="_blank" rel="noopener noreferrer" aria-label="Open the alien chamber screenshot at full size">
+              <img src="Screenshots/alien-chamber.png" alt="A drone, alien, and diamond in a wide metallic chamber" loading="lazy">
+            </a>
+            <figcaption>Explore wider rooms and watch for enemies.</figcaption>
+          </figure>
+          <figure class="screenshot-card">
+            <a href="Screenshots/level-seven-alien.png" target="_blank" rel="noopener noreferrer" aria-label="Open the level seven screenshot at full size">
+              <img src="Screenshots/level-seven-alien.png" alt="An alien stands in a narrow labyrinth corridor" loading="lazy">
+            </a>
+            <figcaption>Later levels bring new challenges and closer encounters.</figcaption>
+          </figure>
+          <figure class="screenshot-card">
+            <a href="Screenshots/level-four-progress.png" target="_blank" rel="noopener noreferrer" aria-label="Open the level four screenshot at full size">
+              <img src="Screenshots/level-four-progress.png" alt="A view down a metallic corridor during level four" loading="lazy">
+            </a>
+            <figcaption>Keep progressing through increasingly challenging levels.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <dialog class="screenshot-viewer" id="screenshot-viewer" aria-label="Screenshot viewer">
+        <div class="viewer-panel">
+          <div class="viewer-header">
+            <p class="viewer-count" id="viewer-count" aria-live="polite"></p>
+            <button class="viewer-close" id="viewer-close" type="button" aria-label="Close screenshot viewer" autofocus>&times;</button>
+          </div>
+          <div class="viewer-stage">
+            <button class="viewer-arrow" id="viewer-previous" type="button" aria-label="Previous screenshot">&larr;</button>
+            <figure class="viewer-figure">
+              <img id="viewer-image" src="" alt="">
+              <figcaption id="viewer-caption"></figcaption>
+            </figure>
+            <button class="viewer-arrow" id="viewer-next" type="button" aria-label="Next screenshot">&rarr;</button>
+          </div>
+          <p class="viewer-help">Use the left and right arrow keys to browse. Press Escape to close.</p>
+        </div>
+      </dialog>
+
+      <section class="controls-card" aria-labelledby="controls-title">
+        <div>
+          <p class="eyebrow">Get moving</p>
+          <h2 id="controls-title">Simple controls</h2>
+          <p>Use the keyboard on Windows or the on-screen controls on Android.</p>
+        </div>
+        <ul class="control-list">
+          <li><kbd>W</kbd> / <kbd>S</kbd><span>Move forward / backward</span></li>
+          <li><kbd>A</kbd> / <kbd>D</kbd><span>Turn left / right</span></li>
+          <li><kbd>Q</kbd> / <kbd>E</kbd><span>Strafe left / right</span></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Easy 3D Labyrinth</span>
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="https://github.com/petrj/GLEngineMobile" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="mailto:petrjanousek.net@gmail.com">Contact</a>
+      </nav>
+    </footer>
+  </div>
+  <script>
+    const screenshotLinks = Array.from(document.querySelectorAll(".screenshot-card a"));
+    const screenshotViewer = document.getElementById("screenshot-viewer");
+    const viewerImage = document.getElementById("viewer-image");
+    const viewerCaption = document.getElementById("viewer-caption");
+    const viewerCount = document.getElementById("viewer-count");
+    let currentScreenshot = 0;
+    let openingLink = null;
+
+    function showScreenshot(index) {
+      currentScreenshot = (index + screenshotLinks.length) % screenshotLinks.length;
+      const link = screenshotLinks[currentScreenshot];
+      const image = link.querySelector("img");
+
+      viewerImage.src = link.href;
+      viewerImage.alt = image.alt;
+      viewerCaption.textContent = link.closest("figure").querySelector("figcaption").textContent;
+      viewerCount.textContent = `Screenshot ${currentScreenshot + 1} of ${screenshotLinks.length}`;
+    }
+
+    screenshotLinks.forEach((link, index) => {
+      link.addEventListener("click", event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+          return;
+        }
+
+        event.preventDefault();
+        openingLink = link;
+        showScreenshot(index);
+        screenshotViewer.showModal();
+        document.getElementById("viewer-close").focus();
+      });
+    });
+
+    document.getElementById("viewer-previous").addEventListener("click", () => {
+      showScreenshot(currentScreenshot - 1);
+    });
+
+    document.getElementById("viewer-next").addEventListener("click", () => {
+      showScreenshot(currentScreenshot + 1);
+    });
+
+    document.addEventListener("keydown", event => {
+      if (!screenshotViewer.open) {
+        return;
+      }
+
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        showScreenshot(currentScreenshot - 1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        showScreenshot(currentScreenshot + 1);
+      }
+    });
+
+    screenshotViewer.addEventListener("click", event => {
+      if (event.target === screenshotViewer) {
+        screenshotViewer.close();
+      }
+    });
+
+    screenshotViewer.addEventListener("close", () => {
+      if (openingLink && openingLink.isConnected) {
+        openingLink.focus();
+      }
+    });
+  </script>
+</body>
+</html>

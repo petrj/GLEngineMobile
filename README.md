@@ -2,6 +2,16 @@
 
 **Eeasy 3D Labyrinth** is a 3D game for Android and Windows, built with .NET MAUI and OpenGL. Explore procedurally generated corridors, collect diamonds to unlock the exit, and use its oval teleport pad to progress through harder levels.
 
+## Screenshots
+
+| Explore the labyrinth | Unlock the exit | Collect diamonds |
+|:---:|:---:|:---:|
+| ![A gray alien in a metallic labyrinth corridor](www/Screenshots/maze-corridor.png) | ![The glowing teleport pad after the exit is unlocked](www/Screenshots/maze-exit-unlocked.png) | ![A red diamond waiting in a futuristic corridor](www/Screenshots/collect-a-diamond.png) |
+
+| Watch for aliens | Explore a wider chamber | Progress through levels |
+|:---:|:---:|:---:|
+| ![An alien stands in a narrow labyrinth corridor](www/Screenshots/level-seven-alien.png) | ![A drone, alien, and diamond in a wide metallic chamber](www/Screenshots/alien-chamber.png) | ![A view down a metallic corridor during level four](www/Screenshots/level-four-progress.png) |
+
 ## Gameplay and controls
 
 - On Windows, launch the native Silk.NET window. **W/S** moves, **A/D** or left/right turns, and **Q/E** strafes. The on-page and Android turn buttons follow the same left/right direction.
