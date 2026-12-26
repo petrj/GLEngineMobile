@@ -6,6 +6,9 @@
 	<PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('windows'))">
 		<TargetFrameworks>net11.0-maccatalyst;net11.0-android</TargetFrameworks>
 	</PropertyGroup>
+	<PropertyGroup Condition="$([MSBuild]::IsOSPlatform('linux'))">
+		<TargetFrameworks>net11.0-android</TargetFrameworks>
+	</PropertyGroup>
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>

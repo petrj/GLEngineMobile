@@ -1,0 +1,47 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "maui: Build Android Debug",
+			"type": "shell",
+			"command": "dotnet",
+			"linux": {
+				"command": "/usr/bin/dotnet"
+			},
+			"args": [
+				"build",
+				"${workspaceFolder}/MauiSilkOpenGL/MauiSilkOpenGL.csproj",
+				"--configuration",
+				"Debug",
+				"--framework",
+				"net11.0-android"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$msCompile"
+			],
+			"group": "build"
+		},
+		{
+			"label": "maui: Build Android Release",
+			"type": "shell",
+			"command": "dotnet",
+			"linux": {
+				"command": "/usr/bin/dotnet"
+			},
+			"args": [
+				"build",
+				"${workspaceFolder}/MauiSilkOpenGL/MauiSilkOpenGL.csproj",
+				"--configuration",
+				"Release",
+				"--framework",
+				"net11.0-android"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$msCompile"
+			],
+			"group": "build"
+		}
+	]
+}
