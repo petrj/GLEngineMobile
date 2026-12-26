@@ -135,7 +135,6 @@ $env:AndroidSigningKeyPass = $keyPassword
 
 try
 {
-    $buildStartedAt = [DateTime]::UtcNow.AddSeconds(-2)
     Write-Host "Publishing signed Google Play AAB for $applicationId ($displayVersion, version $applicationVersion)..."
     Write-Host "Using .NET SDK $sdkVersion, JDK at $javaHome, and Android SDK at $androidSdkDirectory."
 
@@ -162,7 +161,6 @@ try
     $signedBundle = $null
     $bundleCandidates = @(
         Get-ChildItem -LiteralPath $releaseOutputDirectory -Filter "$applicationId*.aab" -File -Recurse |
-            Where-Object { $_.LastWriteTimeUtc -ge $buildStartedAt } |
             Sort-Object LastWriteTimeUtc -Descending
     )
 
@@ -179,7 +177,7 @@ try
 
     if ($null -eq $signedBundle)
     {
-        throw "No newly generated, signed AAB was found under $releaseOutputDirectory."
+        throw "No valid signed AAB was found under $releaseOutputDirectory. Checked $($bundleCandidates.Count) bundle candidate(s)."
     }
 
     $jarPath = Join-Path $javaHome 'bin/jar'
@@ -251,21 +249,121 @@ try
         throw 'bundletool was not found in the Android SDK or installed .NET Android workload.'
     }
 
-    $javaPath = Join-Path $javaHome 'bin/java'
-    $apkPackage = $signedBundle |
-        ConvertTo-APK `
-            -Keystore $keystorePath `
-            -Alias $keyAlias `
-            -Password $storePassword `
-            -BundleTool $bundleTool.FullName `
-            -Java $javaPath
-    if ($LASTEXITCODE -ne 0 -or $null -eq $apkPackage -or -not (Test-Path -LiteralPath $apkPackage.FullName -PathType Leaf))
+    $buildToolsDirectory = Join-Path $androidSdkDirectory 'build-tools'
+    if (-not (Test-Path -LiteralPath $buildToolsDirectory -PathType Container))
     {
-        throw 'Could not create the signed universal APK from the Android App Bundle.'
+        throw "Android build-tools were not found under $androidSdkDirectory."
     }
 
-    $apkArtifactPath = Join-Path $artifactDirectory "$artifactBaseName.apk"
-    Copy-Item -LiteralPath $apkPackage.FullName -Destination $apkArtifactPath -Force
+    $androidBuildTools = Get-ChildItem -LiteralPath $buildToolsDirectory -Directory |
+        Where-Object {
+            $version = $null
+            [version]::TryParse($_.Name, [ref]$version) -and
+                (Test-Path -LiteralPath (Join-Path $_.FullName 'aapt2') -PathType Leaf) -and
+                (Test-Path -LiteralPath (Join-Path $_.FullName 'apksigner') -PathType Leaf)
+        } |
+        Sort-Object { [version]$_.Name } -Descending |
+        Select-Object -First 1
+    if ($null -eq $androidBuildTools)
+    {
+        throw "Android build-tools containing aapt2 and apksigner were not found under $buildToolsDirectory."
+    }
+
+    $aapt2Path = Join-Path $androidBuildTools.FullName 'aapt2'
+    $apkSignerPath = Join-Path $androidBuildTools.FullName 'apksigner'
+    $javaPath = Join-Path $javaHome 'bin/java'
+
+    $conversionDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ("Easy3DLabyrinth-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $conversionDirectory | Out-Null
+    try
+    {
+        [System.IO.File]::SetUnixFileMode(
+            $conversionDirectory,
+            [System.IO.UnixFileMode]::UserRead -bor
+                [System.IO.UnixFileMode]::UserWrite -bor
+                [System.IO.UnixFileMode]::UserExecute
+        )
+
+        $storePasswordFile = Join-Path $conversionDirectory 'store-password'
+        $keyPasswordFile = Join-Path $conversionDirectory 'key-password'
+        $utf8WithoutBom = [System.Text.UTF8Encoding]::new($false)
+        [System.IO.File]::WriteAllText($storePasswordFile, "$storePassword`n", $utf8WithoutBom)
+        [System.IO.File]::WriteAllText($keyPasswordFile, "$keyPassword`n", $utf8WithoutBom)
+        $privateFileMode = [System.IO.UnixFileMode]::UserRead -bor [System.IO.UnixFileMode]::UserWrite
+        [System.IO.File]::SetUnixFileMode($storePasswordFile, $privateFileMode)
+        [System.IO.File]::SetUnixFileMode($keyPasswordFile, $privateFileMode)
+
+        $apkSetPath = Join-Path $conversionDirectory 'universal.apks'
+        Write-Host "Creating universal APK from $($signedBundle.Name)..."
+        $bundleToolOutput = & $javaPath `
+            -jar $bundleTool.FullName `
+            build-apks `
+            "--bundle=$($signedBundle.FullName)" `
+            "--output=$apkSetPath" `
+            '--mode=universal' `
+            "--aapt2=$aapt2Path" `
+            "--ks=$keystorePath" `
+            "--ks-key-alias=$keyAlias" `
+            "--ks-pass=file:$storePasswordFile" `
+            "--key-pass=file:$keyPasswordFile" 2>&1
+        $bundleToolExitCode = $LASTEXITCODE
+        if ($bundleToolExitCode -ne 0)
+        {
+            throw "bundletool failed to create the universal APK (exit code $bundleToolExitCode):`n$($bundleToolOutput -join "`n")"
+        }
+        if (-not (Test-Path -LiteralPath $apkSetPath -PathType Leaf))
+        {
+            throw "bundletool succeeded but did not create the APK set: $apkSetPath"
+        }
+
+        $apkSet = [System.IO.Compression.ZipFile]::OpenRead($apkSetPath)
+        try
+        {
+            $universalApkEntry = $apkSet.GetEntry('universal.apk')
+            if ($null -eq $universalApkEntry)
+            {
+                throw "The bundletool APK set does not contain universal.apk: $apkSetPath"
+            }
+
+            $universalApkPath = Join-Path $conversionDirectory "$applicationId.apk"
+            $entryStream = $universalApkEntry.Open()
+            $apkStream = [System.IO.File]::Open(
+                $universalApkPath,
+                [System.IO.FileMode]::CreateNew,
+                [System.IO.FileAccess]::Write,
+                [System.IO.FileShare]::None
+            )
+            try
+            {
+                $entryStream.CopyTo($apkStream)
+            }
+            finally
+            {
+                $apkStream.Dispose()
+                $entryStream.Dispose()
+            }
+        }
+        finally
+        {
+            $apkSet.Dispose()
+        }
+
+        $apkVerificationOutput = & $apkSignerPath verify --verbose $universalApkPath 2>&1
+        if ($LASTEXITCODE -ne 0)
+        {
+            throw "The generated universal APK failed signature verification:`n$($apkVerificationOutput -join "`n")"
+        }
+
+        $apkArtifactPath = Join-Path $artifactDirectory "$artifactBaseName.apk"
+        Copy-Item -LiteralPath $universalApkPath -Destination $apkArtifactPath -Force
+    }
+    finally
+    {
+        if (Test-Path -LiteralPath $conversionDirectory -PathType Container)
+        {
+            Remove-Item -LiteralPath $conversionDirectory -Recurse -Force
+        }
+    }
 
     $nativeDebugSymbolsPath = Join-Path $artifactDirectory "$artifactBaseName.symbols.zip"
     New-GooglePlayNativeDebugSymbols -AppBundle $signedBundle -OutputPath $nativeDebugSymbolsPath
