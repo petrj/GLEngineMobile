@@ -28,6 +28,9 @@ public class SilkGlWindow : IDisposable
     private HeaderOverlayRenderer? _headerOverlay;
     private OverlayControlButton _activeOverlayButton = OverlayControlButton.None;
     private bool _isPointerDown;
+    private IMouse? _capturedMouse;
+    private bool _hasPreviousMousePosition;
+    private float _previousMouseX;
     private volatile bool _showOnScreenControls = true;
     private GameSceneMode? _activeSceneMode;
     private Thread? _renderThread;
@@ -152,12 +155,14 @@ public class SilkGlWindow : IDisposable
                             Game.MoveForward(-0.1f);
                             break;
                         case Key.A:
-                        case Key.Left:
-                            Game.Rotate(9f);
+                            Game.MoveSideways(-0.18f);
                             break;
                         case Key.D:
+                            Game.MoveSideways(0.18f);
+                            break;
+                        case Key.Left:
                         case Key.Right:
-                            Game.Rotate(-9f);
+                            Game.Rotate(key == Key.Left ? 9f : -9f);
                             break;
                         case Key.Q:
                             Game.MoveSideways(-0.18f);
@@ -326,6 +331,9 @@ public class SilkGlWindow : IDisposable
 
         if (_gl == null || _window == null) return;
 
+        if (SceneMode != GameSceneMode.Labyrinth)
+            ReleaseMouseLook();
+
         ApplyOverlayButton(deltaSeconds);
         EnsureSceneRenderer();
         _gl.Clear((uint)(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit));
@@ -403,6 +411,12 @@ public class SilkGlWindow : IDisposable
 
     private void OnKeyDown(IKeyboard keyboard, Key key, int keyCode)
     {
+        if (key == Key.Escape && _capturedMouse != null)
+        {
+            ReleaseMouseLook();
+            return;
+        }
+
         lock (_keyLock)
         {
             _keyStates[key] = true;
@@ -411,18 +425,24 @@ public class SilkGlWindow : IDisposable
 
     private void OnMouseDown(IMouse mouse, Silk.NET.Input.MouseButton button)
     {
-        if (button != Silk.NET.Input.MouseButton.Left ||
-            !_showOnScreenControls ||
-            _window == null ||
-            _headerOverlay == null)
+        if (button != Silk.NET.Input.MouseButton.Left || _capturedMouse != null)
+            return;
+
+        var overlayButton = _showOnScreenControls && _window != null && _headerOverlay != null
+            ? _headerOverlay.HitTest(_window, mouse.Position.X, mouse.Position.Y, _showOnScreenControls)
+            : OverlayControlButton.None;
+
+        if (SceneMode == GameSceneMode.Labyrinth && overlayButton == OverlayControlButton.None)
+        {
+            CaptureMouseLook(mouse);
+            return;
+        }
+
+        if (!_showOnScreenControls || _window == null || _headerOverlay == null)
             return;
 
         _isPointerDown = true;
-        _activeOverlayButton = _headerOverlay.HitTest(
-            _window,
-            mouse.Position.X,
-            mouse.Position.Y,
-            _showOnScreenControls);
+        _activeOverlayButton = overlayButton;
     }
 
     private void OnMouseUp(IMouse mouse, Silk.NET.Input.MouseButton button)
@@ -436,10 +456,49 @@ public class SilkGlWindow : IDisposable
 
     private void OnMouseMove(IMouse mouse, System.Numerics.Vector2 position)
     {
+        if (_capturedMouse == mouse && SceneMode == GameSceneMode.Labyrinth)
+        {
+            if (_hasPreviousMousePosition)
+            {
+                const float degreesPerPixel = 0.15f;
+                Game.Rotate(-((position.X - _previousMouseX) * degreesPerPixel));
+            }
+
+            _previousMouseX = position.X;
+            _hasPreviousMousePosition = true;
+            return;
+        }
+
         if (!_isPointerDown || !_showOnScreenControls || _window == null || _headerOverlay == null)
             return;
 
         _activeOverlayButton = _headerOverlay.HitTest(_window, position.X, position.Y, _showOnScreenControls);
+    }
+
+    private void CaptureMouseLook(IMouse mouse)
+    {
+        if (!mouse.Cursor.IsSupported(CursorMode.Disabled))
+        {
+            NotifyState("Mouse look is unavailable because this platform does not support cursor capture.");
+            return;
+        }
+
+        mouse.Cursor.CursorMode = CursorMode.Disabled;
+        _capturedMouse = mouse;
+        _hasPreviousMousePosition = false;
+        _activeOverlayButton = OverlayControlButton.None;
+        _isPointerDown = false;
+        NotifyState("Mouse look active. Press Escape to release the cursor.");
+    }
+
+    private void ReleaseMouseLook()
+    {
+        if (_capturedMouse == null)
+            return;
+
+        _capturedMouse.Cursor.CursorMode = CursorMode.Normal;
+        _capturedMouse = null;
+        _hasPreviousMousePosition = false;
     }
 
     private void ApplyOverlayButton(double deltaSeconds)
@@ -500,6 +559,7 @@ public class SilkGlWindow : IDisposable
     {
         lock (_lock)
         {
+            ReleaseMouseLook();
             _labyrinthRenderer?.Dispose();
             _spaceRenderer?.Dispose();
             _headerOverlay?.Dispose();
