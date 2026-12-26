@@ -3,6 +3,8 @@ using System.Numerics;
 
 namespace MauiSilkOpenGL.OpenGL;
 
+internal sealed record SpaceDemoMeshBatch(string? Texture, int FirstVertex, int VertexCount);
+
 internal sealed class SpaceDemoEnterpriseMesh
 {
     private const float TargetLength = 3.6f;

@@ -63,13 +63,17 @@
 		<MauiAsset Include="..\Audio\*.mp3" Link="Audio\%(Filename)%(Extension)" LogicalName="Audio\%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'android'">
+		<Compile Remove="OpenGL\HeaderOverlayRenderer.cs;OpenGL\LabyrinthGlRenderer.cs;OpenGL\SilkGlWindow.cs;OpenGL\SpaceDemoGlRenderer.cs" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.9" />
-		<PackageReference Include="Silk.NET.Input" Version="2.23.0" />
-		<PackageReference Include="Silk.NET.Windowing" Version="2.23.0" />
-		<PackageReference Include="Silk.NET.OpenGL" Version="2.23.0" />
-		<PackageReference Include="Silk.NET.Maths" Version="2.23.0" />
+		<PackageReference Include="Silk.NET.Input" Version="2.23.0" Condition="'$(TargetPlatformIdentifier)' != 'android'" />
+		<PackageReference Include="Silk.NET.Windowing" Version="2.23.0" Condition="'$(TargetPlatformIdentifier)' != 'android'" />
+		<PackageReference Include="Silk.NET.OpenGL" Version="2.23.0" Condition="'$(TargetPlatformIdentifier)' != 'android'" />
+		<PackageReference Include="Silk.NET.Maths" Version="2.23.0" Condition="'$(TargetPlatformIdentifier)' != 'android'" />
 		<PackageReference Include="StbImageSharp" Version="2.30.15" />
 	</ItemGroup>
 

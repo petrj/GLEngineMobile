@@ -1,5 +1,7 @@
 using System;
+#if !ANDROID
 using MauiSilkOpenGL.OpenGL;
+#endif
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Storage;
 
@@ -8,15 +10,19 @@ namespace MauiSilkOpenGL;
 public partial class MainPage : ContentPage
 {
     private const string ShowOnScreenControlsPreference = "ShowOnScreenControls";
+#if !ANDROID
     private readonly SilkGlWindow _glWindow = new();
+#endif
 
     public MainPage()
     {
         InitializeComponent();
         ShowOnScreenControlsCheckBox.IsChecked = Preferences.Get(ShowOnScreenControlsPreference, true);
         ShowOnScreenControlsCheckBox.CheckedChanged += OnShowOnScreenControlsChanged;
+#if !ANDROID
         _glWindow.RunningStateChanged += OnRunningStateChanged;
         _glWindow.Game.LevelCompleted += OnLevelCompleted;
+#endif
         StartFromBeginningCheckBox.CheckedChanged += OnStartFromBeginningChanged;
         UpdateSavedLevelLabel();
 #if DEBUG
@@ -93,6 +99,8 @@ public partial class MainPage : ContentPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+#if !ANDROID
         _glWindow.Dispose();
+#endif
     }
 }

@@ -4,8 +4,6 @@ using ISilkWindow = Silk.NET.Windowing.IWindow;
 
 namespace MauiSilkOpenGL.OpenGL;
 
-internal sealed record SpaceDemoMeshBatch(string? Texture, int FirstVertex, int VertexCount);
-
 internal sealed unsafe class SpaceDemoGlRenderer : IDisposable
 {
     private readonly GL _gl;
