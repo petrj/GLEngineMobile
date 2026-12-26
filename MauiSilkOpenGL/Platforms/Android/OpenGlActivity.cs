@@ -72,10 +72,12 @@ public class OpenGlActivity : AndroidActivity
         RequestWindowFeature(WindowFeatures.NoTitle);
         ActionBar?.Hide();
         _game.SoundRequested += _soundPlayer.Play;
+        _soundPlayer.PlaybackFinished += _game.NotifySoundPlaybackFinished;
         var requestedMode = Intent?.GetIntExtra("sceneMode", (int)GameSceneMode.Labyrinth) ?? (int)GameSceneMode.Labyrinth;
         _sceneMode = Enum.IsDefined(typeof(GameSceneMode), requestedMode) ? (GameSceneMode)requestedMode : GameSceneMode.Labyrinth;
         _game.LevelCompleted += OnLevelCompleted;
-        _game.StartAtLevel(Intent?.GetIntExtra("startLevel", 1) ?? 1);
+        if (_sceneMode == GameSceneMode.Labyrinth)
+            _game.StartAtLevel(Intent?.GetIntExtra("startLevel", 1) ?? 1);
 
         _glSurfaceView = new GLSurfaceView(this)
         {
@@ -701,6 +703,7 @@ public class OpenGlActivity : AndroidActivity
     {
         _game.LevelCompleted -= OnLevelCompleted;
         _game.SoundRequested -= _soundPlayer.Play;
+        _soundPlayer.PlaybackFinished -= _game.NotifySoundPlaybackFinished;
         _soundPlayer.Dispose();
         base.OnDestroy();
     }

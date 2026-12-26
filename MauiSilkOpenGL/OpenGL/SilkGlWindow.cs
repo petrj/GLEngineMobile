@@ -46,6 +46,7 @@ public class SilkGlWindow : IDisposable
     public SilkGlWindow()
     {
         Game.SoundRequested += _soundPlayer.Play;
+        _soundPlayer.PlaybackFinished += Game.NotifySoundPlaybackFinished;
     }
 
     private int _frameCount;
@@ -546,6 +547,7 @@ public class SilkGlWindow : IDisposable
     public void Dispose()
     {
         Game.SoundRequested -= _soundPlayer.Play;
+        _soundPlayer.PlaybackFinished -= Game.NotifySoundPlaybackFinished;
         _soundPlayer.Dispose();
         Stop();
         GC.SuppressFinalize(this);

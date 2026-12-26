@@ -191,10 +191,10 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
             _gl.Uniform3(_tintLocation, 1f, 1f, 1f);
         }
 
-        if (snapshot.Aliens.Length > 0 || snapshot.IsLevelTransferActive)
+        if (snapshot.Aliens.Length > 0 || snapshot.IsLevelTransferActive || snapshot.IsLevelArrivalActive)
         {
             var elapsed = (float)elapsedSeconds;
-            var hasBeam = snapshot.IsLevelTransferActive;
+            var hasBeam = snapshot.IsLevelTransferActive || snapshot.IsLevelArrivalActive;
 
             _gl.Uniform1(_useTextureLocation, 0);
             _gl.Enable(EnableCap.Blend);
@@ -290,13 +290,17 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
                     _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
                 }
 
-                if (snapshot.IsLevelTransferActive)
+                if (snapshot.IsLevelTransferActive || snapshot.IsLevelArrivalActive)
                 {
-                    var exitX = snapshot.ExitCell.X * TileSize;
-                    var exitZ = snapshot.ExitCell.Z * TileSize;
-                    var progress = Math.Clamp(snapshot.LevelTransferProgress, 0f, 1f);
-                    var beamModel = Matrix4x4.CreateRotationY(elapsed * 2.2f + exitX)
-                        * Matrix4x4.CreateTranslation(exitX, 0f, exitZ);
+                    var effectCell = snapshot.IsLevelArrivalActive ? snapshot.StartCell : snapshot.ExitCell;
+                    var effectX = effectCell.X * TileSize;
+                    var effectZ = effectCell.Z * TileSize;
+                    var effectProgress = snapshot.IsLevelArrivalActive
+                        ? snapshot.LevelArrivalProgress
+                        : snapshot.LevelTransferProgress;
+                    var progress = Math.Clamp(effectProgress, 0f, 1f);
+                    var beamModel = Matrix4x4.CreateRotationY(elapsed * 2.2f + effectX)
+                        * Matrix4x4.CreateTranslation(effectX, 0f, effectZ);
                     _gl.Uniform1(_alphaLocation, 0.34f + progress * 0.28f);
                     _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&beamModel);
                     _gl.DrawArrays(PrimitiveType.Triangles, 0, _beamVertexCount);
@@ -307,12 +311,12 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
                     _gl.Uniform1(_alphaLocation, 0.85f);
 
                     var ring1 = Matrix4x4.CreateScale(1.20f, 1f, 1.20f)
-                        * Matrix4x4.CreateTranslation(exitX, y1, exitZ);
+                        * Matrix4x4.CreateTranslation(effectX, y1, effectZ);
                     _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&ring1);
                     _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
 
                     var ring2 = Matrix4x4.CreateScale(1.42f, 1f, 1.42f)
-                        * Matrix4x4.CreateTranslation(exitX, y2, exitZ);
+                        * Matrix4x4.CreateTranslation(effectX, y2, effectZ);
                     _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&ring2);
                     _gl.DrawArrays(PrimitiveType.Triangles, 0, _ringVertexCount);
                 }

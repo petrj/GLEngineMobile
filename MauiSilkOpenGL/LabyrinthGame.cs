@@ -93,11 +93,27 @@ public sealed class LabyrinthGame
     private int _revision;
     private bool _wasNearLockedExit;
     private bool _levelTransferPending;
+    private bool _exitSoundFinished;
     private bool _levelTransferActive;
     private float _levelTransferTimer;
+    private bool _levelArrivalPending;
+    private bool _levelArrivalActive;
+    private float _levelArrivalTimer;
 
     public event Action<LabyrinthSoundEvent>? SoundRequested;
     public event Action<int>? LevelCompleted;
+
+    public void NotifySoundPlaybackFinished(LabyrinthSoundEvent soundEvent)
+    {
+        if (soundEvent != LabyrinthSoundEvent.LevelComplete)
+            return;
+
+        lock (_sync)
+        {
+            if (_levelTransferPending)
+                _exitSoundFinished = true;
+        }
+    }
 
     public int Level { get { lock (_sync) return _level; } }
     public int Collected { get { lock (_sync) return _collected; } }
@@ -150,8 +166,12 @@ public sealed class LabyrinthGame
             var transferProgress = _levelTransferActive
                 ? 1f - _levelTransferTimer / TeleportDuration
                 : 0f;
+            var arrivalProgress = _levelArrivalActive
+                ? 1f - _levelArrivalTimer / TeleportDuration
+                : 0f;
             return new LabyrinthSnapshot(cells.ToArray(), _diamonds.ToArray(), _start, _exit, exitApproach, _diamonds.Count == 0,
-                _levelTransferActive, transferProgress, _position, _yaw, _revision, aliens, _diamondColor);
+                _levelTransferActive, transferProgress, _levelArrivalActive, arrivalProgress,
+                _position, _yaw, _revision, aliens, _diamondColor);
         }
     }
 
@@ -169,12 +189,29 @@ public sealed class LabyrinthGame
             if (_alienSoundCooldown > 0f)
                 _alienSoundCooldown = Math.Max(0f, _alienSoundCooldown - dt);
 
-            if (_levelTransferPending)
+            if (_levelArrivalPending)
             {
-                _levelTransferPending = false;
-                _levelTransferActive = true;
-                _levelTransferTimer = TeleportDuration;
-                soundEvent = LabyrinthSoundEvent.AlienDisappeared;
+                _levelArrivalPending = false;
+                _levelArrivalActive = true;
+                _levelArrivalTimer = TeleportDuration;
+                soundEvent = LabyrinthSoundEvent.AlienAppeared;
+            }
+            else if (_levelArrivalActive)
+            {
+                _levelArrivalTimer = Math.Max(0f, _levelArrivalTimer - dt);
+                if (_levelArrivalTimer <= 0f)
+                    _levelArrivalActive = false;
+            }
+            else if (_levelTransferPending)
+            {
+                if (_exitSoundFinished)
+                {
+                    _levelTransferPending = false;
+                    _exitSoundFinished = false;
+                    _levelTransferActive = true;
+                    _levelTransferTimer = TeleportDuration;
+                    soundEvent = LabyrinthSoundEvent.AlienDisappeared;
+                }
             }
             else if (_levelTransferActive)
             {
@@ -184,6 +221,9 @@ public sealed class LabyrinthGame
                     _levelTransferActive = false;
                     _level++;
                     GenerateLevel();
+                    _levelArrivalActive = true;
+                    _levelArrivalTimer = TeleportDuration;
+                    soundEvent = LabyrinthSoundEvent.AlienAppeared;
                     completedLevel = _level;
                 }
             }
@@ -262,11 +302,9 @@ public sealed class LabyrinthGame
         }
 
         if (completedLevel.HasValue)
-        {
             LevelCompleted?.Invoke(completedLevel.Value);
-            SoundRequested?.Invoke(LabyrinthSoundEvent.AlienAppeared);
-        }
-        else if (soundEvent.HasValue)
+
+        if (soundEvent.HasValue)
             SoundRequested?.Invoke(soundEvent.Value);
     }
 
@@ -292,19 +330,14 @@ public sealed class LabyrinthGame
     {
         lock (_sync)
         {
-            if (!_levelTransferPending && !_levelTransferActive)
+            if (!_levelTransferPending && !_levelTransferActive &&
+                !_levelArrivalPending && !_levelArrivalActive)
                 _yaw = (_yaw + degrees) % 360f;
         }
     }
 
     public void Restart()
-    {
-        lock (_sync)
-        {
-            _level = 1;
-            GenerateLevel();
-        }
-    }
+        => StartAtLevel(1);
 
     public void StartAtLevel(int level)
     {
@@ -312,7 +345,9 @@ public sealed class LabyrinthGame
         {
             _level = Math.Max(1, level);
             GenerateLevel();
+            _levelArrivalPending = true;
         }
+
     }
 
     public bool IsNearExit()
@@ -330,7 +365,8 @@ public sealed class LabyrinthGame
 
         lock (_sync)
         {
-            if (_levelTransferPending || _levelTransferActive)
+            if (_levelTransferPending || _levelTransferActive ||
+                _levelArrivalPending || _levelArrivalActive)
                 return;
 
             var candidateX = new Vector2(_position.X + delta.X, _position.Y);
@@ -367,6 +403,7 @@ public sealed class LabyrinthGame
                 if (_diamonds.Count == 0 && nearExit)
                 {
                     _levelTransferPending = true;
+                    _exitSoundFinished = false;
                     soundEvent = LabyrinthSoundEvent.LevelComplete;
                 }
             }
@@ -425,8 +462,12 @@ public sealed class LabyrinthGame
         _collected = 0;
         _wasNearLockedExit = false;
         _levelTransferPending = false;
+        _exitSoundFinished = false;
         _levelTransferActive = false;
         _levelTransferTimer = 0f;
+        _levelArrivalPending = false;
+        _levelArrivalActive = false;
+        _levelArrivalTimer = 0f;
         _position = CellToWorld(_start);
         _yaw = 0;
         ConfigureAliensForLevelCore(3.5f, 5.2f);
@@ -858,6 +899,8 @@ public sealed record LabyrinthSnapshot(
     bool ExitUnlocked,
     bool IsLevelTransferActive,
     float LevelTransferProgress,
+    bool IsLevelArrivalActive,
+    float LevelArrivalProgress,
     Vector2 Position,
     float Yaw,
     int Revision,

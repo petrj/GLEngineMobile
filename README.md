@@ -6,7 +6,7 @@
 
 - On Windows, launch the native Silk.NET window. **W/S** moves, **A/D** or left/right turns, and **Q/E** strafes. The on-page and Android turn buttons follow the same left/right direction.
 - Android uses a native OpenGL ES surface with on-screen movement controls. Use Back or Close to return.
-- Labyrinth level length and diamond count increase with progression. Movement is constrained to generated corridor cells, collectibles update the mesh, and the exit becomes a compact oval floor pad when unlocked. Stepping onto it plays the level-complete sound; the alien-disappearance sound plays as the teleport beam starts, followed by the alien-appearance sound on arrival at the next level.
+- Labyrinth level length and diamond count increase with progression. Movement is constrained to generated corridor cells, collectibles update the mesh, and the exit becomes a compact oval floor pad when unlocked. On the first rendered frame at the start of a game or a new level, the player appears with the alien-style 3D teleport beam and its sound starts at the same time; movement stays locked until the effect finishes. Stepping onto the exit locks movement and plays the level-complete sound; after it finishes, the alien-disappearance sound plays as the teleport beam starts.
 - The labyrinth uses the original Xamarin image textures for its floors, ceilings, walls, special start/exit tiles, and diamonds.
 
 ## Architecture
@@ -21,24 +21,6 @@ On Windows and Mac Catalyst, `SilkGlWindow` runs its Silk.NET event loop and Ope
 
 - **Windows / Mac Catalyst**: Silk.NET native window with OpenGL 3.3 Core and `#version 330 core` shaders.
 - **Android**: Native `GLSurfaceView` with OpenGL ES 2.0 and GLES-compatible shaders. The Android path intentionally does not depend on Silk.NET's mobile window backend.
-
----
-
-## Project structure
-
-```text
-MauiSilkOpenGL/
-├── LabyrinthGame.cs              # Shared procedural labyrinth model and rules
-├── LabyrinthMesh.cs              # Shared labyrinth geometry builder
-├── MainPage.xaml(.cs)            # Game launch, telemetry, and controls
-├── OpenGL/
-│   ├── SilkGlWindow.cs            # Desktop window, keyboard input, and lifecycle
-│   ├── LabyrinthGlRenderer.cs     # Silk.NET labyrinth renderer
-│   └── LabyrinthTextureLoader.cs  # Packaged maze texture loading
-└── Platforms/Android/
-    ├── OpenGlActivity.cs          # Android game HUD and touch controls
-    └── LabyrinthGlesRenderer.cs   # OpenGL ES labyrinth renderer
-```
 
 ---
 

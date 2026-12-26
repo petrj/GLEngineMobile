@@ -2,6 +2,8 @@ namespace MauiSilkOpenGL;
 
 internal sealed class LabyrinthSoundPlayer : IDisposable
 {
+    public event Action<LabyrinthSoundEvent>? PlaybackFinished;
+
     private static string GetAssetPath(LabyrinthSoundEvent soundEvent) => soundEvent switch
     {
         LabyrinthSoundEvent.DiamondCollected => "Audio/diamond.mp3",
@@ -57,8 +59,8 @@ internal sealed class LabyrinthSoundPlayer : IDisposable
             }
 
             var captured = player;
-            player.Completion += (_, _) => ReleasePlayer(captured);
-            player.Error += (_, _) => ReleasePlayer(captured);
+            player.Completion += (_, _) => OnPlaybackFinished(soundEvent, captured);
+            player.Error += (_, _) => OnPlaybackFinished(soundEvent, captured);
 
             lock (_lock)
             {
@@ -78,7 +80,14 @@ internal sealed class LabyrinthSoundPlayer : IDisposable
         {
             if (player != null)
                 ReleasePlayer(player);
+            PlaybackFinished?.Invoke(soundEvent);
         }
+    }
+
+    private void OnPlaybackFinished(LabyrinthSoundEvent soundEvent, global::Android.Media.MediaPlayer player)
+    {
+        PlaybackFinished?.Invoke(soundEvent);
+        ReleasePlayer(player);
     }
 
     private void ReleasePlayer(global::Android.Media.MediaPlayer player)
@@ -134,6 +143,8 @@ internal sealed class LabyrinthSoundPlayer : IDisposable
                         AutoPlay = false,
                         Source = global::Windows.Media.Core.MediaSource.CreateFromUri(new Uri(filePath))
                     };
+                    player.MediaEnded += (_, _) => PlaybackFinished?.Invoke(soundEvent);
+                    player.MediaFailed += (_, _) => PlaybackFinished?.Invoke(soundEvent);
                     _players[soundEvent] = player;
                 }
             }
@@ -143,6 +154,7 @@ internal sealed class LabyrinthSoundPlayer : IDisposable
         }
         catch
         {
+            PlaybackFinished?.Invoke(soundEvent);
             // Ignore audio playback errors so gameplay is never interrupted
         }
     }
@@ -175,6 +187,7 @@ internal sealed class LabyrinthSoundPlayer : IDisposable
 #else
     public void Play(LabyrinthSoundEvent soundEvent)
     {
+        PlaybackFinished?.Invoke(soundEvent);
     }
 
     public void Dispose()
