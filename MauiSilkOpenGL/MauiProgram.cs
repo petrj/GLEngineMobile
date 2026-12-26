@@ -22,6 +22,10 @@ public static class MauiProgram
 			{
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
 				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+				fonts.AddFont("NotoSansArabic-Regular.ttf", "NotoSansArabic");
+				fonts.AddFont("NotoSansBengali-Regular.ttf", "NotoSansBengali");
+				fonts.AddFont("NotoSansDevanagari-Regular.ttf", "NotoSansDevanagari");
+				fonts.AddFont("NotoSansThai-Regular.ttf", "NotoSansThai");
 			});
 
 #if DEBUG && MAUI_DEVFLOW

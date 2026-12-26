@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>เขาวงกต 3 มิติง่ายๆ</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>ค้นหาเพชร • หนีออกจากเขาวงกต</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>กำลังเริ่มต้นเครื่องมือ OpenGL...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>แตะที่ใดก็ได้เพื่อข้าม</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>กำลังโหลดพื้นผิวและเชเดอร์...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>กำลังสร้างเขาวงกต...</value></data>
+  <data name="Ready" xml:space="preserve"><value>พร้อม</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>ค้นหาเพชร ปลดล็อกทางออก และหลบเอเลี่ยน</value></data>
+  <data name="Start" xml:space="preserve"><value>เริ่ม</value></data>
+  <data name="Close" xml:space="preserve"><value>ปิด</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>เริ่ม SpaceDemo</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>การควบคุมแบบสัมผัส</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>ไม่มีปุ่มควบคุมบนหน้าจอ</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>ปุ่มบนหน้าจอ</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>การควบคุมแบบมัลติทัช</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>นิ้วหัวแม่มือซ้ายเคลื่อนและเลาะข้าง; ลากด้านขวาเพื่อหมุน</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>แสดงปุ่มควบคุมบนหน้าจอ</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>ปิดเมื่อใช้แป้นพิมพ์หรือเกมแพด</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>เริ่มตั้งแต่ต้น</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>จะเริ่มที่ด่าน {0}</value></data>
+  <data name="Language" xml:space="preserve"><value>ภาษา</value></data>
+  <data name="Home" xml:space="preserve"><value>หน้าแรก</value></data>
+  <data name="FindExit" xml:space="preserve"><value>ค้นหาทางออก</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>เก็บเพชรทั้งหมดเพื่อปลดล็อกทางออก</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>ปลดล็อกทางออกแล้ว</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>เก็บเพชร</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>ด่าน {0}  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>Enterprise โคจร · ใช้ปุ่มมุมหรือลาก</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>การควบคุมแบบสัมผัส ลากที่ซ้ายล่างเพื่อเคลื่อนและเลาะข้าง; ลากที่ขวาล่างเพื่อหมุน</value></data>
+</root>

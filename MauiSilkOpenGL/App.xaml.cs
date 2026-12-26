@@ -4,6 +4,8 @@ public partial class App : Application
 {
 	public App()
 	{
+		LocalizationManager.Initialize();
+		Resources["AppFontFamily"] = LocalizationManager.FontFamily;
 		InitializeComponent();
 #if ANDROID
 		AndroidStartupLog.Info("App constructed");
@@ -23,7 +25,7 @@ public partial class App : Application
 #endif
 		return new Window(new SplashPage())
 		{
-			Title = "Easy 3D Labyrinth",
+			Title = LocalizationManager.GetString("AppName"),
 			Width = 750,
 			Height = 860,
 			MinimumWidth = 600,

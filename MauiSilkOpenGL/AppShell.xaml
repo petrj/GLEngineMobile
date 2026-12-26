@@ -6,10 +6,10 @@
     xmlns:local="clr-namespace:MauiSilkOpenGL"
     Shell.BackgroundColor="#060A12"
     BackgroundColor="#0B1120"
-    Title="Easy 3D Labyrinth">
+    Title="{local:LocalizedText Key=AppName}">
 
     <ShellContent
-        Title="Home"
+        Title="{local:LocalizedText Key=Home}"
         ContentTemplate="{DataTemplate local:MainPage}"
         Route="MainPage" />
 

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>সহজ ৩ডি গোলকধাঁধা</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>হীরা খুঁজুন • গোলকধাঁধা থেকে পালান</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>OpenGL ইঞ্জিন প্রস্তুত হচ্ছে...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>এড়িয়ে যেতে যেকোনও জায়গায় স্পর্শ করুন</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>টেক্সচার ও শেডার লোড হচ্ছে...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>গোলকধাঁধা তৈরি হচ্ছে...</value></data>
+  <data name="Ready" xml:space="preserve"><value>প্রস্তুত</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>হীরা খুঁজুন। বাহিরের দরজা খুলুন। ভিনগ্রহীদের এড়ান।</value></data>
+  <data name="Start" xml:space="preserve"><value>শুরু</value></data>
+  <data name="Close" xml:space="preserve"><value>বন্ধ</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>স্পেসডেমো শুরু করুন</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>স্পর্শ নিয়ন্ত্রণ</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>স্ক্রিনে নিয়ন্ত্রণ নেই</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>স্ক্রিনের বোতাম</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>মাল্টিটাচ নিয়ন্ত্রণ</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>বাঁ হাত নড়াচড়া ও পাশে সরায়; ডানে টেনে ঘোরান।</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>স্ক্রিন নিয়ন্ত্রণ দেখান</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>কিবোর্ড বা গেমপ্যাড ব্যবহার করলে বন্ধ করুন।</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>শুরু থেকে শুরু</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>লেভেল {0} থেকে শুরু হবে</value></data>
+  <data name="Language" xml:space="preserve"><value>ভাষা</value></data>
+  <data name="Home" xml:space="preserve"><value>হোম</value></data>
+  <data name="FindExit" xml:space="preserve"><value>বাহিরের পথ খুঁজুন</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>বাহির খুলতে সব হীরা সংগ্রহ করুন</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>বাহির খোলা হয়েছে</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>হীরা সংগ্রহ করুন</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>লেভেল {0}  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>এন্টারপ্রাইজ কক্ষে ঘুরছে · কোণার বোতাম ব্যবহার করুন বা টানুন</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>স্পর্শ নিয়ন্ত্রণ। বাম নিচে টেনে সামনে-পেছনে চলুন; ডান নিচে টেনে ঘোরান।</value></data>
+</root>

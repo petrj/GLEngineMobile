@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:MauiSilkOpenGL"
              x:Class="MauiSilkOpenGL.MainPage"
              Shell.NavBarIsVisible="False"
              NavigationPage.HasNavigationBar="False"
@@ -32,13 +33,13 @@
                            WidthRequest="88"
                            HeightRequest="88"
                            HorizontalOptions="Center" />
-                    <Label Text="EASY 3D LABYRINTH"
+                    <Label Text="{local:LocalizedText Key=AppName}"
                            FontSize="26"
                            FontAttributes="Bold"
                            CharacterSpacing="2.4"
                            HorizontalTextAlignment="Center"
                            TextColor="#F8FAFC" />
-                    <Label Text="Find the diamonds. Unlock the exit. Avoid the aliens."
+                    <Label Text="{local:LocalizedText Key=MainSubtitle}"
                            FontSize="13"
                            HorizontalTextAlignment="Center"
                            TextColor="#94A3B8" />
@@ -72,7 +73,7 @@
                                 <Button x:Name="LaunchBtn"
                                         Grid.Column="0"
                                         Grid.ColumnSpan="2"
-                                        Text="Start"
+                                        Text="{local:LocalizedText Key=Start}"
                                         FontSize="15"
                                         FontAttributes="Bold"
                                         CharacterSpacing="0.8"
@@ -107,7 +108,7 @@
 
                                 <Button x:Name="StopBtn"
                                         Grid.Column="1"
-                                        Text="Close"
+                                        Text="{local:LocalizedText Key=Close}"
                                         FontSize="15"
                                         FontAttributes="Bold"
                                         CharacterSpacing="0.8"
@@ -145,7 +146,7 @@
 
                             <!-- Debug-only secondary button -->
                             <Button x:Name="SpaceDemoBtn"
-                                    Text="Start SpaceDemo"
+                                    Text="{local:LocalizedText Key=StartSpaceDemo}"
                                     FontSize="13"
                                     FontAttributes="Bold"
                                     CharacterSpacing="0.8"
@@ -184,26 +185,26 @@
                             <VerticalStackLayout x:Name="TouchControlModeOptions"
                                                  IsVisible="False"
                                                  Spacing="8">
-                                <Label Text="Touch controls"
+                                <Label Text="{local:LocalizedText Key=TouchControls}"
                                        FontSize="14"
                                        FontAttributes="Bold"
                                        TextColor="#E2E8F0" />
                                 <RadioButton x:Name="NoOnScreenControlsRadio"
                                              GroupName="TouchControlMode"
-                                             Content="No on-screen controls"
+                                             Content="{local:LocalizedText Key=NoOnScreenControls}"
                                              TextColor="#E2E8F0"
                                              CheckedChanged="OnTouchControlModeChanged" />
                                 <RadioButton x:Name="OnScreenButtonsRadio"
                                              GroupName="TouchControlMode"
-                                             Content="On-screen buttons"
+                                             Content="{local:LocalizedText Key=OnScreenButtons}"
                                              TextColor="#E2E8F0"
                                              CheckedChanged="OnTouchControlModeChanged" />
                                 <RadioButton x:Name="MultiTouchControlsRadio"
                                              GroupName="TouchControlMode"
-                                             Content="Multi-touch controls"
+                                             Content="{local:LocalizedText Key=MultiTouchControls}"
                                              TextColor="#E2E8F0"
                                              CheckedChanged="OnTouchControlModeChanged" />
-                                <Label Text="Left thumb moves and strafes; drag on the right to turn."
+                                <Label Text="{local:LocalizedText Key=TouchHelp}"
                                        FontSize="11"
                                        TextColor="#94A3B8" />
                             </VerticalStackLayout>
@@ -220,11 +221,11 @@
                                 <VerticalStackLayout Grid.Column="1"
                                                      Spacing="2"
                                                      VerticalOptions="Center">
-                                    <Label Text="Show on-screen controls"
+                                    <Label Text="{local:LocalizedText Key=ShowOnScreenControls}"
                                            FontSize="14"
                                            FontAttributes="Bold"
                                            TextColor="#E2E8F0" />
-                                    <Label Text="Turn off when using a keyboard or gamepad."
+                                    <Label Text="{local:LocalizedText Key=ShowOnScreenControlsHelp}"
                                            FontSize="11"
                                            TextColor="#94A3B8" />
                                 </VerticalStackLayout>
@@ -240,7 +241,7 @@
                                 <VerticalStackLayout Grid.Column="1"
                                                      Spacing="2"
                                                      VerticalOptions="Center">
-                                    <Label Text="Start from beginning"
+                                    <Label Text="{local:LocalizedText Key=StartBeginning}"
                                            FontSize="14"
                                            FontAttributes="Bold"
                                            TextColor="#E2E8F0" />
@@ -248,6 +249,20 @@
                                            FontSize="11"
                                            TextColor="#94A3B8" />
                                 </VerticalStackLayout>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <Label Text="{local:LocalizedText Key=Language}"
+                                       FontSize="14"
+                                       FontAttributes="Bold"
+                                       TextColor="#E2E8F0"
+                                       VerticalOptions="Center" />
+                                <Picker x:Name="LanguagePicker"
+                                        Grid.Column="1"
+                                        Title="{local:LocalizedText Key=Language}"
+                                        BackgroundColor="#172032"
+                                        TextColor="#F8FAFC"
+                                        SelectedIndexChanged="OnLanguageChanged" />
                             </Grid>
                         </VerticalStackLayout>
                     </VerticalStackLayout>

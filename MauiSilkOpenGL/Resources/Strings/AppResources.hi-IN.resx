@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>आसान 3डी भूलभुलैया</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>हीरे खोजें • भूलभुलैया से बचें</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>OpenGL इंजन प्रारंभ हो रहा है...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>छोड़ने के लिए कहीं भी टैप करें</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>टेक्सचर और शेडर लोड हो रहे हैं...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>भूलभुलैया बनाई जा रही है...</value></data>
+  <data name="Ready" xml:space="preserve"><value>तैयार</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>हीरे खोजें। निकास खोलें। एलियनों से बचें।</value></data>
+  <data name="Start" xml:space="preserve"><value>शुरू करें</value></data>
+  <data name="Close" xml:space="preserve"><value>बंद करें</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>स्पेसडेमो शुरू करें</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>टच नियंत्रण</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>स्क्रीन पर कोई नियंत्रण नहीं</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>स्क्रीन बटन</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>मल्टी-टच नियंत्रण</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>बायां अंगूठा आगे और किनारे चलता है; घुमाने के लिए दाईं ओर खींचें।</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>स्क्रीन पर नियंत्रण दिखाएं</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>कीबोर्ड या गेमपैड इस्तेमाल करते समय बंद करें।</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>शुरुआत से शुरू करें</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>लेवल {0} से शुरू होगा</value></data>
+  <data name="Language" xml:space="preserve"><value>भाषा</value></data>
+  <data name="Home" xml:space="preserve"><value>होम</value></data>
+  <data name="FindExit" xml:space="preserve"><value>निकास खोजें</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>निकास खोलने के लिए सभी हीरे इकट्ठा करें</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>निकास खुल गया</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>हीरे इकट्ठा करें</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>लेवल {0}  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>एंटरप्राइज कक्षा में है · कोने के बटन या खींचकर नियंत्रित करें</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>टच नियंत्रण। नीचे बाईं ओर खींचकर आगे और किनारे जाएं; नीचे दाईं ओर खींचकर मुड़ें।</value></data>
+</root>

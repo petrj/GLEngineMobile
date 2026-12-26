@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>簡単3D迷宮</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>ダイヤモンドを見つけて • 迷宮から脱出</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>OpenGLエンジンを初期化しています...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>どこかをタップしてスキップ</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>テクスチャとシェーダーを読み込んでいます...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>迷宮を生成しています...</value></data>
+  <data name="Ready" xml:space="preserve"><value>準備完了</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>ダイヤモンドを見つけて出口を開き、エイリアンを避けましょう。</value></data>
+  <data name="Start" xml:space="preserve"><value>開始</value></data>
+  <data name="Close" xml:space="preserve"><value>閉じる</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>スペースデモを開始</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>タッチ操作</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>画面操作ボタンなし</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>画面ボタン</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>マルチタッチ操作</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>左親指で移動・横移動、右側をドラッグして回転します。</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>画面操作ボタンを表示</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>キーボードまたはゲームパッド使用時はオフにしてください。</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>最初から開始</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>レベル{0}から開始します</value></data>
+  <data name="Language" xml:space="preserve"><value>言語</value></data>
+  <data name="Home" xml:space="preserve"><value>ホーム</value></data>
+  <data name="FindExit" xml:space="preserve"><value>出口を見つける</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>出口を開くにはすべてのダイヤモンドを集めます</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>出口が開きました</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>ダイヤモンドを集める</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>レベル{0}  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>エンタープライズが軟体軌道上 · コーナーボタンまたはドラッグを使用</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>タッチ操作。左下をドラッグして移動・横移動、右下をドラッグして回転します。</value></data>
+</root>

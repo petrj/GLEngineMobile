@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>متاهة ثلاثية الأبعاد سهلة</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>اعثر على الماسات • اهرب من المتاهة</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>جارٍ تهيئة محرك OpenGL...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>اضغط في أي مكان للتخطي</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>جارٍ تحميل النسيج والمظلات...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>جارٍ إنشاء المتاهة...</value></data>
+  <data name="Ready" xml:space="preserve"><value>جاهز</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>اعثر على الماسات، وافتح المخرج، وتجنب الأجانب.</value></data>
+  <data name="Start" xml:space="preserve"><value>ابدأ</value></data>
+  <data name="Close" xml:space="preserve"><value>إغلاق</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>ابدأ عرض الفضاء</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>أزرار اللمس</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>بدون أزرار على الشاشة</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>أزرار على الشاشة</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>التحكم باللمس المتعدد</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>الإبهام الأيسر يتحرك ويحيد؛ اسحب اليمين للدوران.</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>إظهار أدوات التحكم على الشاشة</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>أوقفها عند استخدام لوحة المفاتيح أو ذراع التحكم.</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>البدء من البداية</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>سيبدأ عند المستوى {0}</value></data>
+  <data name="Language" xml:space="preserve"><value>اللغة</value></data>
+  <data name="Home" xml:space="preserve"><value>الرئيسية</value></data>
+  <data name="FindExit" xml:space="preserve"><value>اعثر على المخرج</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>اجمع كل الماس لفتح المخرج</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>تم فتح المخرج</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>اجمع الماسات</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>المستوى {0}  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>المؤسسة تدور حول الأرض · استخدم أزرار الزاوية أو اسحب</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>أدوات اللمس. اسحب في الأسفل يسارًا للتحرك والاختلاف؛ واسحب في الأسفل يمينًا للدوران.</value></data>
+</root>

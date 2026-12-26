@@ -195,7 +195,9 @@ public class SilkGlWindow : IDisposable
             NotifyState("Creating native Silk.NET GLFW window...");
 
             var options = WindowOptions.Default;
-            options.Title = SceneMode == GameSceneMode.SpaceDemo ? "SpaceDemo" : "Easy 3D Labyrinth";
+            options.Title = SceneMode == GameSceneMode.SpaceDemo
+                ? LocalizationManager.GetString("StartSpaceDemo")
+                : LocalizationManager.GetString("AppName");
             options.Size = new Vector2D<int>(800, 600);
             options.Position = new Vector2D<int>(120, 120);
             options.VSync = true;

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>Asan 3D Labirint</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>ALMAZLARI TAP • LABİRİNDƏN ÇIX</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>OpenGL mühərriki işə salınır...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>Keçmək üçün hər yerə toxunun</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>Teksturalar və şaderlər yüklənir...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>Labirint yaradılır...</value></data>
+  <data name="Ready" xml:space="preserve"><value>Hazır</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>Almazları tapın. Çıxışı açın. Uzaylılardan qaçın.</value></data>
+  <data name="Start" xml:space="preserve"><value>Başlat</value></data>
+  <data name="Close" xml:space="preserve"><value>Bağla</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>SpaceDemo-nu başlat</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>Toxunma idarəetməsi</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>Ekranda düymələr olmasın</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>Ekran düymələri</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>Çoxtoxunmalı idarəetmə</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>Sol baş barmaq hərəkət edir və yana keçir; sağdan sürüşdürərək dönün.</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>Ekrandakı idarəetmələri göstər</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>Klaviatura və ya oyun dəstəyi istifadə edərkən söndürün.</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>Başdan başla</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>Səviyyə {0}-dən başlayacaq</value></data>
+  <data name="Language" xml:space="preserve"><value>Dil</value></data>
+  <data name="Home" xml:space="preserve"><value>Ana səhifə</value></data>
+  <data name="FindExit" xml:space="preserve"><value>Çıxışı tapın</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>Çıxışı açmaq üçün bütün almazları toplayın</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>Çıxış açıldı</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>Almazları topla</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>Səviyyə {0}  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>Enterprise orbitdədir · künc düymələrindən istifadə edin və ya sürüşdürün</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>Toxunma idarəetməsi. Sol altda hərəkət etmək və yanmaq üçün sürüşdürün; sağ altda dönmək üçün sürüşdürün.</value></data>
+</root>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>Jednoduché 3D bludiště</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>NAJDI DIAMANTY • UNIKNI Z BLUDIŠTĚ</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>Inicializace enginu OpenGL...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>Přejetím přes obrazovku pokračujte</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>Načítání textur a shaderů...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>Generování bludiště...</value></data>
+  <data name="Ready" xml:space="preserve"><value>Připraveno</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>Najděte diamanty, odemkněte východ a vyhněte se vetřelcům.</value></data>
+  <data name="Start" xml:space="preserve"><value>Spustit</value></data>
+  <data name="Close" xml:space="preserve"><value>Zavřít</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>Spustit SpaceDemo</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>Dotykové ovládání</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>Bez ovládání na obrazovce</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>Tlačítka na obrazovce</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>Vícedotykové ovládání</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>Levé tlačítko se pohybuje a vykrajuje; táhněte doprava pro otočení.</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>Zobrazit ovládání na obrazovce</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>Vypněte při použití klávesnice nebo ovladače.</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>Začít od začátku</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>Začne úrovní {0}</value></data>
+  <data name="Language" xml:space="preserve"><value>Jazyk</value></data>
+  <data name="Home" xml:space="preserve"><value>Domů</value></data>
+  <data name="FindExit" xml:space="preserve"><value>Najděte východ</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>Sbírejte všechny diamanty, abyste odemkli východ</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>Východ odemčen</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>Sbírejte diamanty</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>Úroveň {0}  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>Enterprise na oběžné dráze · použijte rohová tlačítka nebo tažení</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>Dotykové ovládání. Táhněte vlevo dole pro pohyb a do stran; táhněte vpravo dole pro otočení.</value></data>
+</root>

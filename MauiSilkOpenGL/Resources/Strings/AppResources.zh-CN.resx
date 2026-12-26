@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>简单 3D 迷宫</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>寻找钻石 • 逃出迷宫</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>正在初始化 OpenGL 引擎...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>点击任意位置跳过</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>正在加载纹理和着色器...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>正在生成迷宫...</value></data>
+  <data name="Ready" xml:space="preserve"><value>准备就绪</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>寻找钻石，打开出口，躲避外星人。</value></data>
+  <data name="Start" xml:space="preserve"><value>开始</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>开始太空演示</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>触摸控制</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>不显示屏幕控制</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>屏幕按钮</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>多点触控</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>左手拇指移动和横移；拖动右侧转向。</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>显示屏幕控制</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>使用键盘或手柄时关闭。</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>从头开始</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>将从第 {0} 关开始</value></data>
+  <data name="Language" xml:space="preserve"><value>语言</value></data>
+  <data name="Home" xml:space="preserve"><value>主页</value></data>
+  <data name="FindExit" xml:space="preserve"><value>找到出口</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>收集所有钻石以解锁出口</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>出口已解锁</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>收集钻石</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>第 {0} 关  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>企业号在轨道上 · 使用角落按钮或拖动</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>触摸控制。拖动左下方移动和横移；拖动右下方转向。</value></data>
+</root>

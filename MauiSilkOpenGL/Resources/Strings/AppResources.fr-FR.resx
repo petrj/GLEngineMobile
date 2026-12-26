@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>Labyrinthe 3D facile</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>TROUVEZ LES DIAMANTS • ÉCHAPPEZ-VOUS</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>Initialisation du moteur OpenGL...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>Touchez l&apos;écran pour passer</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>Chargement des textures et shaders...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>Génération du labyrinthe...</value></data>
+  <data name="Ready" xml:space="preserve"><value>Prêt</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>Trouve les diamants, ouvre la sortie et évite les extraterrestres.</value></data>
+  <data name="Start" xml:space="preserve"><value>Commencer</value></data>
+  <data name="Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>Démarrer SpaceDemo</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>Commandes tactiles</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>Aucune commande à l&apos;écran</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>Boutons à l&apos;écran</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>Commandes multipoint</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>Le pouce gauche avance et se déplace latéralement ; faites glisser à droite pour tourner.</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>Afficher les commandes tactiles</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>Désactiver avec un clavier ou une manette.</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>Recommencer</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>Commencera au niveau {0}</value></data>
+  <data name="Language" xml:space="preserve"><value>Langue</value></data>
+  <data name="Home" xml:space="preserve"><value>Accueil</value></data>
+  <data name="FindExit" xml:space="preserve"><value>Trouve la sortie</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>Collecte tous les diamants pour déverrouiller la sortie</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>Sortie déverrouillée</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>Collecte les diamants</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>Niveau {0}  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>Enterprise en orbite · utilisez les boutons d&apos;angle ou glissez</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>Commandes tactiles. Glissez en bas à gauche pour avancer et se déplacer latéralement ; glissez en bas à droite pour tourner.</value></data>
+</root>

@@ -70,6 +70,7 @@ public class OpenGlActivity : AndroidActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        LocalizationManager.Initialize();
         RequestWindowFeature(WindowFeatures.NoTitle);
         ActionBar?.Hide();
         _game.SoundRequested += _soundPlayer.Play;
@@ -128,7 +129,7 @@ public class OpenGlActivity : AndroidActivity
         {
             var titleLabel = new TextView(this)
             {
-                Text = "SpaceDemo",
+                Text = LocalizationManager.GetString("StartSpaceDemo"),
                 TextSize = 15,
                 Typeface = Typeface.DefaultBold
             };
@@ -164,7 +165,7 @@ public class OpenGlActivity : AndroidActivity
 
         var closeButton = new global::Android.Widget.Button(this)
         {
-            Text = "✕ Close",
+            Text = $"✕ {LocalizationManager.GetString("Close")}",
             TextSize = 12,
             Background = closeBackground,
             Focusable = false,
@@ -216,7 +217,7 @@ public class OpenGlActivity : AndroidActivity
             },
             deltaX => _game.Rotate(-deltaX * 0.3f))
         {
-            ContentDescription = "Touch controls. Drag on the lower left to move and strafe; drag on the lower right to turn."
+            ContentDescription = LocalizationManager.GetString("TouchDescription")
         };
 
         rootLayout.AddView(
@@ -727,15 +728,22 @@ public class OpenGlActivity : AndroidActivity
 
         if (_sceneMode == GameSceneMode.SpaceDemo)
         {
-            _objectiveLabel.Text = "Enterprise in orbit · use corner buttons or drag";
+            _objectiveLabel.Text = LocalizationManager.GetString("EnterpriseInOrbit");
             return;
         }
 
         _lastLevel = _game.Level;
         _lastCollected = _game.Collected;
         _lastExitUnlocked = _game.ExitUnlocked;
-        var objective = _game.ExitUnlocked ? "Exit unlocked" : "Collect diamonds";
-        _objectiveLabel.Text = $"Level {_lastLevel}  |  {_lastCollected}/{_game.DiamondGoal}  |  {objective}";
+        var objective = _game.ExitUnlocked
+            ? LocalizationManager.GetString("ExitUnlocked")
+            : LocalizationManager.GetString("CollectDiamonds");
+        _objectiveLabel.Text = LocalizationManager.GetString(
+            "LevelFormat",
+            _lastLevel,
+            _lastCollected,
+            _game.DiamondGoal,
+            objective);
     }
 
     private static void OnLevelCompleted(int nextLevel) =>

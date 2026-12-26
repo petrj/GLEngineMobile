@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>Εύκολος τρισδιάστατος λαβύρινθος</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>ΒΡΕΣ ΤΑ ΔΙΑΜΑΝΤΙΑ • ΔΙΑΦΕΥΓΕ ΑΠΟ ΤΟΝ ΛΑΒΥΡΙΝΘΟ</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>Αρχικοποίηση μηχανής OpenGL...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>Πατήστε όπου θέλετε για παράλειψη</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>Φόρτωση υφών και σκιαστών...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>Δημιουργία λαβύρινθου...</value></data>
+  <data name="Ready" xml:space="preserve"><value>Έτοιμο</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>Βρείτε τα διαμάντια, ανοίξτε την έξοδο και αποφύγετε τους εξωγήινους.</value></data>
+  <data name="Start" xml:space="preserve"><value>Έναρξη</value></data>
+  <data name="Close" xml:space="preserve"><value>Κλείσιμο</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>Έναρξη SpaceDemo</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>Έλεγχος αφής</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>Χωρίς στοιχεία ελέγχου στην οθόνη</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>Κουμπιά στην οθόνη</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>Έλεγχος πολλαπλής αφής</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>Ο αριστερός αντίχειρας κινείται και κινείται πλαγίως· σύρετε δεξιά για περιστροφή.</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>Εμφάνιση στοιχείων ελέγχου</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>Απενεργοποιήστε όταν χρησιμοποιείτε πληκτρολόγιο ή χειριστήριο.</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>Έναρξη από την αρχή</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>Θα ξεκινήσει από το επίπεδο {0}</value></data>
+  <data name="Language" xml:space="preserve"><value>Γλώσσα</value></data>
+  <data name="Home" xml:space="preserve"><value>Αρχική</value></data>
+  <data name="FindExit" xml:space="preserve"><value>Βρείτε την έξοδο</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>Συλλέξτε όλα τα διαμάντια για να ξεκλειδώσετε την έξοδο</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>Η έξοδος ξεκλειδώθηκε</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>Συλλέξτε διαμάντια</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>Επίπεδο {0}  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>Enterprise σε τροχιά · χρησιμοποιήστε τα κουμπιά γωνίας ή σύρετε</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>Έλεγχος αφής. Σύρετε κάτω αριστερά για κίνηση και πλευρική κίνηση· κάτω δεξιά για περιστροφή.</value></data>
+</root>

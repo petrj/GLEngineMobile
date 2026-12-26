@@ -110,8 +110,15 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
 
         var isSpace = sceneMode == GameSceneMode.SpaceDemo;
         var objective = isSpace
-            ? "Enterprise in orbit \u00B7 WASD/arrows rotate, Q/E zoom"
-            : $"Level {game.Level}  |  {game.Collected}/{game.DiamondGoal}  |  {(game.ExitUnlocked ? "Exit unlocked" : "Collect diamonds")}";
+            ? LocalizationManager.GetString("EnterpriseInOrbit")
+            : LocalizationManager.GetString(
+                "LevelFormat",
+                game.Level,
+                game.Collected,
+                game.DiamondGoal,
+                game.ExitUnlocked
+                    ? LocalizationManager.GetString("ExitUnlocked")
+                    : LocalizationManager.GetString("CollectDiamonds"));
         var objectiveColor = !isSpace && game.ExitUnlocked
             ? new Vector4(74f / 255f, 222f / 255f, 128f / 255f, 1f)
             : new Vector4(1f, 1f, 1f, 1f);
@@ -142,7 +149,7 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
         {
             var titleScale = (22f * dpiScale) / _baseFontSize;
             var subtitleScale = (13.5f * dpiScale) / _baseFontSize;
-            AddText("SpaceDemo", SemiboldWeight, padX, cursorY, titleScale, new Vector4(1f, 1f, 1f, 1f));
+            AddText(LocalizationManager.GetString("StartSpaceDemo"), SemiboldWeight, padX, cursorY, titleScale, new Vector4(1f, 1f, 1f, 1f));
             cursorY += _lineHeight * titleScale + gap1;
             AddText("Earth, Moon, Enterprise and Borg cube", RegularWeight, padX, cursorY, subtitleScale, new Vector4(148f / 255f, 163f / 255f, 184f / 255f, 1f));
             cursorY += _lineHeight * subtitleScale + gap2;

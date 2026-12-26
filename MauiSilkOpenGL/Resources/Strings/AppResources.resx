@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>Easy 3D Labyrinth</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>FIND THE DIAMONDS  •  ESCAPE THE MAZE</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>Initializing OpenGL Engine...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>Tap anywhere to skip</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>Loading textures &amp; shaders...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>Generating labyrinth...</value></data>
+  <data name="Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>Find the diamonds. Unlock the exit. Avoid the aliens.</value></data>
+  <data name="Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>Start SpaceDemo</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>Touch controls</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>No on-screen controls</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>On-screen buttons</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>Multi-touch controls</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>Left thumb moves and strafes; drag on the right to turn.</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>Show on-screen controls</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>Turn off when using a keyboard or gamepad.</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>Start from beginning</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>Will start at Level {0}</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Home" xml:space="preserve"><value>Home</value></data>
+  <data name="FindExit" xml:space="preserve"><value>Find the exit</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>Collect every diamond to unlock the exit</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>Exit unlocked</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>Collect diamonds</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>Level {0}  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>Enterprise in orbit · use corner buttons or drag</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>Touch controls. Drag on the lower left to move and strafe; drag on the lower right to turn.</value></data>
+</root>

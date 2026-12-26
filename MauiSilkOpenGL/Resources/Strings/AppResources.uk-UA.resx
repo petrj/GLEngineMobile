@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>Простий 3D-лабіринт</value></data>
+  <data name="SplashTagline" xml:space="preserve"><value>ЗНАЙДІТЬ АЛМАЗИ • ВИБЕРІТЬСЯ З ЛАБІРИНТУ</value></data>
+  <data name="SplashInitializing" xml:space="preserve"><value>Ініціалізація рушія OpenGL...</value></data>
+  <data name="SplashSkip" xml:space="preserve"><value>Торкніться екрана, щоб пропустити</value></data>
+  <data name="LoadingTextures" xml:space="preserve"><value>Завантаження текстур і шейдерів...</value></data>
+  <data name="GeneratingLabyrinth" xml:space="preserve"><value>Створення лабіринту...</value></data>
+  <data name="Ready" xml:space="preserve"><value>Готово</value></data>
+  <data name="MainSubtitle" xml:space="preserve"><value>Знайдіть алмази, відкрийте вихід і уникайте прибульців.</value></data>
+  <data name="Start" xml:space="preserve"><value>Старт</value></data>
+  <data name="Close" xml:space="preserve"><value>Закрити</value></data>
+  <data name="StartSpaceDemo" xml:space="preserve"><value>Запустити SpaceDemo</value></data>
+  <data name="TouchControls" xml:space="preserve"><value>Сенсорне керування</value></data>
+  <data name="NoOnScreenControls" xml:space="preserve"><value>Без елементів керування на екрані</value></data>
+  <data name="OnScreenButtons" xml:space="preserve"><value>Кнопки на екрані</value></data>
+  <data name="MultiTouchControls" xml:space="preserve"><value>Мультитач-керування</value></data>
+  <data name="TouchHelp" xml:space="preserve"><value>Лівий великий палець рухає й робить кроки вбік; проведіть праворуч для повороту.</value></data>
+  <data name="ShowOnScreenControls" xml:space="preserve"><value>Показати елементи керування</value></data>
+  <data name="ShowOnScreenControlsHelp" xml:space="preserve"><value>Вимкніть при використанні клавіатури або геймпада.</value></data>
+  <data name="StartBeginning" xml:space="preserve"><value>Почати спочатку</value></data>
+  <data name="SavedLevelFormat" xml:space="preserve"><value>Почнеться з рівня {0}</value></data>
+  <data name="Language" xml:space="preserve"><value>Мова</value></data>
+  <data name="Home" xml:space="preserve"><value>Головна</value></data>
+  <data name="FindExit" xml:space="preserve"><value>Знайдіть вихід</value></data>
+  <data name="CollectEveryDiamond" xml:space="preserve"><value>Зберіть усі алмази, щоб відчинити вихід</value></data>
+  <data name="ExitUnlocked" xml:space="preserve"><value>Вихід відкрито</value></data>
+  <data name="CollectDiamonds" xml:space="preserve"><value>Збирайте алмази</value></data>
+  <data name="LevelFormat" xml:space="preserve"><value>Рівень {0}  |  {1}/{2}  |  {3}</value></data>
+  <data name="EnterpriseInOrbit" xml:space="preserve"><value>Enterprise на орбіті · використайте кутові кнопки або проведіть</value></data>
+  <data name="TouchDescription" xml:space="preserve"><value>Сенсорне керування. Проведіть знизу ліворуч для руху й стрейфу; проведіть знизу праворуч для повороту.</value></data>
+</root>

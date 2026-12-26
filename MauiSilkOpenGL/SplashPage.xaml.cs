@@ -10,6 +10,9 @@ public partial class SplashPage : ContentPage
     public SplashPage()
     {
         InitializeComponent();
+        FlowDirection = LocalizationManager.IsRightToLeft
+            ? FlowDirection.RightToLeft
+            : FlowDirection.LeftToRight;
 #if ANDROID
         AndroidStartupLog.Info("SplashPage constructed");
 #endif
@@ -61,9 +64,9 @@ public partial class SplashPage : ContentPage
 #if ANDROID
         AndroidStartupLog.Info("Splash progress animation started");
 #endif
-        await AnimateProgressAsync(0, BarFullWidth * 0.48, 520, "Loading textures & shaders...", ct);
-        await AnimateProgressAsync(BarFullWidth * 0.48, BarFullWidth * 0.85, 500, "Generating labyrinth...", ct);
-        await AnimateProgressAsync(BarFullWidth * 0.85, BarFullWidth, 340, "Ready", ct);
+        await AnimateProgressAsync(0, BarFullWidth * 0.48, 520, LocalizationManager.GetString("LoadingTextures"), ct);
+        await AnimateProgressAsync(BarFullWidth * 0.48, BarFullWidth * 0.85, 500, LocalizationManager.GetString("GeneratingLabyrinth"), ct);
+        await AnimateProgressAsync(BarFullWidth * 0.85, BarFullWidth, 340, LocalizationManager.GetString("Ready"), ct);
         await Task.Delay(160, ct);
 
 #if ANDROID

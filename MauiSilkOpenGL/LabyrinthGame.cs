@@ -155,7 +155,9 @@ public sealed class LabyrinthGame
     public Vector2 Position { get { lock (_sync) return _position; } }
     public float Yaw { get { lock (_sync) return _yaw; } }
     public (int X, int Z) ExitCell { get { lock (_sync) return _exit; } }
-    public string Objective => ExitUnlocked ? "Find the exit" : "Collect every diamond to unlock the exit";
+    public string Objective => ExitUnlocked
+        ? LocalizationManager.GetString("FindExit")
+        : LocalizationManager.GetString("CollectEveryDiamond");
 
     public LabyrinthGame()
     {

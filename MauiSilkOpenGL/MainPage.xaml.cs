@@ -18,6 +18,10 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
+        FlowDirection = LocalizationManager.IsRightToLeft
+            ? FlowDirection.RightToLeft
+            : FlowDirection.LeftToRight;
+        ConfigureLanguagePicker();
 #if ANDROID
         TouchControlModeOptions.IsVisible = true;
         ShowOnScreenControlsOptions.IsVisible = false;
@@ -48,6 +52,38 @@ public partial class MainPage : ContentPage
 #endif
     }
 
+    private void ConfigureLanguagePicker()
+    {
+        LanguagePicker.ItemsSource = LocalizationManager.SupportedLanguages.ToList();
+        LanguagePicker.ItemDisplayBinding = new Binding(nameof(LanguageOption.NativeName));
+
+        var selected = LocalizationManager.SupportedLanguages
+            .ToList()
+            .FindIndex(language =>
+                language.CultureName.Equals(
+                    LocalizationManager.CurrentCultureName,
+                    StringComparison.OrdinalIgnoreCase));
+        LanguagePicker.SelectedIndex = Math.Max(selected, 0);
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        if (sender is not Picker picker ||
+            picker.SelectedIndex < 0 ||
+            picker.SelectedItem is not LanguageOption language)
+            return;
+
+        if (language.CultureName.Equals(
+                LocalizationManager.CurrentCultureName,
+                StringComparison.OrdinalIgnoreCase))
+            return;
+
+        LocalizationManager.ApplyCulture(language.CultureName);
+        var window = Window ?? Application.Current?.Windows.FirstOrDefault();
+        if (window != null)
+            window.Page = new AppShell();
+    }
+
     private void OnShowOnScreenControlsChanged(object? sender, CheckedChangedEventArgs e) =>
         Preferences.Set(ShowOnScreenControlsPreference, e.Value);
 
@@ -68,7 +104,9 @@ public partial class MainPage : ContentPage
         UpdateSavedLevelLabel();
 
     private void UpdateSavedLevelLabel() =>
-        SavedLevelLabel.Text = $"Will start at Level {(StartFromBeginningCheckBox.IsChecked ? 1 : GameProgressStore.SavedLevel)}";
+        SavedLevelLabel.Text = LocalizationManager.GetString(
+            "SavedLevelFormat",
+            StartFromBeginningCheckBox.IsChecked ? 1 : GameProgressStore.SavedLevel);
 
     private void OnLevelCompleted(int nextLevel)
     {
