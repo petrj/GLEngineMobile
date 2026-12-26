@@ -44,6 +44,10 @@
 		<AndroidCreateProguardMappingFile>true</AndroidCreateProguardMappingFile>
 	</PropertyGroup>
 
+	<PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(TargetFramework)' == 'net11.0-android'">
+		<DefineConstants>$(DefineConstants);MAUI_DEVFLOW</DefineConstants>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0B1120" />
@@ -75,6 +79,10 @@
 		<PackageReference Include="Silk.NET.OpenGL" Version="2.23.0" Condition="'$(TargetPlatformIdentifier)' != 'android'" />
 		<PackageReference Include="Silk.NET.Maths" Version="2.23.0" Condition="'$(TargetPlatformIdentifier)' != 'android'" />
 		<PackageReference Include="StbImageSharp" Version="2.30.15" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(Configuration)' == 'Debug' and '$(TargetFramework)' == 'net11.0-android'">
+		<PackageReference Include="Microsoft.Maui.DevFlow.Agent" Version="[0.1.0-preview.14.26531.2]" />
 	</ItemGroup>
 
 </Project>

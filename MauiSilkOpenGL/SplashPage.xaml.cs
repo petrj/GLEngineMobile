@@ -15,6 +15,9 @@ public partial class SplashPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+#if DEBUG
+        Console.WriteLine("[Startup] SplashPage.OnAppearing");
+#endif
         if (_started)
             return;
 
@@ -22,6 +25,9 @@ public partial class SplashPage : ContentPage
         try
         {
             await RunSplashSequenceAsync(_cts.Token);
+#if DEBUG
+            Console.WriteLine("[Startup] Splash sequence completed");
+#endif
         }
         catch (OperationCanceledException)
         {

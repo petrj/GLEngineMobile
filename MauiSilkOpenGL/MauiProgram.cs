@@ -1,4 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
+#if DEBUG && MAUI_DEVFLOW
+using Microsoft.Maui.DevFlow.Agent;
+#endif
 
 namespace MauiSilkOpenGL;
 
@@ -6,6 +9,9 @@ public static class MauiProgram
 {
 	public static MauiApp CreateMauiApp()
 	{
+#if DEBUG
+		Console.WriteLine("[Startup] MauiProgram.CreateMauiApp started");
+#endif
 		var builder = MauiApp.CreateBuilder();
 		builder
 			.UseMauiApp<App>()
@@ -15,10 +21,18 @@ public static class MauiProgram
 				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
 			});
 
+#if DEBUG && MAUI_DEVFLOW
+		builder.AddMauiDevFlowAgent();
+#endif
+
 #if DEBUG
 		builder.Logging.AddDebug();
 #endif
 
-		return builder.Build();
+		var app = builder.Build();
+#if DEBUG
+		Console.WriteLine("[Startup] MauiProgram.CreateMauiApp completed");
+#endif
+		return app;
 	}
 }

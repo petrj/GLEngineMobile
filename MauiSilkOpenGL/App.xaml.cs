@@ -5,10 +5,16 @@ public partial class App : Application
 	public App()
 	{
 		InitializeComponent();
+#if DEBUG
+		Console.WriteLine("[Startup] App constructed");
+#endif
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
+#if DEBUG
+		Console.WriteLine("[Startup] CreateWindow started");
+#endif
 		return new Window(new SplashPage())
 		{
 			Title = "Easy 3D Labyrinth",
