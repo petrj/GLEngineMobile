@@ -43,7 +43,7 @@
 
 	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' and '$(Configuration)' == 'Release'">
 		<AndroidLinkTool>r8</AndroidLinkTool>
-		<AndroidR8ObfuscationMode>disabled</AndroidR8ObfuscationMode>
+		<AndroidR8ObfuscationMode>private-members</AndroidR8ObfuscationMode>
 		<AndroidCreateProguardMappingFile>true</AndroidCreateProguardMappingFile>
 	</PropertyGroup>
 

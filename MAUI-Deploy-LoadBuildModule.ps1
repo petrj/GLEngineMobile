@@ -1,6 +1,21 @@
+[CmdletBinding()]
+param (
+    [string]$DotNetPath
+)
+
 $ErrorActionPreference = 'Stop'
 
 $minimumModuleVersion = [version]'1.0.9'
+
+if ([string]::IsNullOrWhiteSpace($DotNetPath))
+{
+    $dotnetCommand = Get-Command dotnet -ErrorAction Stop
+    $DotNetPath = $dotnetCommand.Source
+}
+if (-not (Test-Path -LiteralPath $DotNetPath -PathType Leaf))
+{
+    throw "The .NET CLI was not found: $DotNetPath"
+}
 
 function Get-CachedModuleVersion
 {
@@ -35,7 +50,7 @@ function Get-CachedModuleVersion
     return $null
 }
 
-$globalPackagesOutput = & dotnet nuget locals global-packages --list
+$globalPackagesOutput = & $DotNetPath nuget locals global-packages --list
 if ($LASTEXITCODE -ne 0)
 {
     throw 'Could not locate the NuGet global packages folder using dotnet.'
@@ -72,7 +87,7 @@ if ($null -eq $moduleVersion)
     try
     {
         Set-Content -LiteralPath $bootstrapProjectPath -Value $bootstrapProject -Encoding UTF8
-        & dotnet restore $bootstrapProjectPath --verbosity minimal
+        & $DotNetPath restore $bootstrapProjectPath --verbosity minimal
         if ($LASTEXITCODE -ne 0)
         {
             throw 'Could not restore Powershell.Modules. Confirm that the GitHub NuGet feed and its credentials are configured in NuGet.'
@@ -94,7 +109,7 @@ if ($null -eq $moduleVersion)
     throw "Powershell.Modules $minimumModuleVersion or later is still unavailable in the NuGet cache."
 }
 
-$moduleManifestPath = Join-Path $moduleVersion.FullName 'PowerShell.Modules\BuildModule\BuildModule.psd1'
+$moduleManifestPath = Join-Path $moduleVersion.FullName 'Powershell.Modules\BuildModule\BuildModule.psd1'
 if (-not (Test-Path -LiteralPath $moduleManifestPath -PathType Leaf))
 {
     throw "BuildModule manifest was not found in Powershell.Modules $($moduleVersion.Name): $moduleManifestPath"

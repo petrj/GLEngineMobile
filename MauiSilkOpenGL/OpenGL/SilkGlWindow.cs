@@ -4,6 +4,10 @@ using Silk.NET.OpenGL;
 using Silk.NET.Windowing;
 using System;
 using System.Diagnostics;
+#if WINDOWS
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
+#endif
 using ISilkWindow = Silk.NET.Windowing.IWindow;
 using SilkWindow = Silk.NET.Windowing.Window;
 
@@ -62,6 +66,10 @@ public class SilkGlWindow : IDisposable
     private Timer? _moveTimer = null;
     private Dictionary<Key, bool> _keyStates = new();
     private readonly object _keyLock = new object();
+    private Vector2D<int> _framebufferSize;
+#if WINDOWS
+    private int _screenshotRequested;
+#endif
 
     public bool IsRunning
     {
@@ -291,6 +299,9 @@ public class SilkGlWindow : IDisposable
     {
         if (_window == null) return;
 
+        if (_framebufferSize.X <= 0 || _framebufferSize.Y <= 0)
+            _framebufferSize = _window.Size;
+
         // Initialize Silk.NET OpenGL API context on the window thread
         _gl = GL.GetApi(_window);
 
@@ -319,6 +330,7 @@ public class SilkGlWindow : IDisposable
 
     private void OnWindowResize(Vector2D<int> newSize)
     {
+        _framebufferSize = newSize;
         _gl?.Viewport(0, 0, (uint)newSize.X, (uint)newSize.Y);
     }
 
@@ -344,6 +356,11 @@ public class SilkGlWindow : IDisposable
         else
             _labyrinthRenderer?.Render(_window);
         _headerOverlay?.Render(_window, SceneMode, Game, _activeOverlayButton, _showOnScreenControls);
+
+#if WINDOWS
+        if (System.Threading.Interlocked.Exchange(ref _screenshotRequested, 0) != 0)
+            CaptureScreenshot();
+#endif
 
         // Measure FPS and marshal statistics to MAUI UI thread
         _frameCount++;
@@ -419,11 +436,109 @@ public class SilkGlWindow : IDisposable
             return;
         }
 
+#if WINDOWS
+        if (key == Key.F10)
+        {
+            lock (_keyLock)
+            {
+                if (!_keyStates.TryGetValue(key, out var wasDown) || !wasDown)
+                    System.Threading.Interlocked.Exchange(ref _screenshotRequested, 1);
+                _keyStates[key] = true;
+            }
+            return;
+        }
+#endif
+
         lock (_keyLock)
         {
             _keyStates[key] = true;
         }
     }
+
+#if WINDOWS
+    private void CaptureScreenshot()
+    {
+        if (_gl == null)
+            return;
+
+        var width = _framebufferSize.X;
+        var height = _framebufferSize.Y;
+        if (width <= 0 || height <= 0)
+        {
+            NotifyState("Screenshot could not be captured because the window has no framebuffer.");
+            return;
+        }
+
+        try
+        {
+            var pixels = new byte[checked(width * height * 4)];
+            unsafe
+            {
+                fixed (byte* pixelPointer = pixels)
+                {
+                    _gl.ReadPixels(0, 0, (uint)width, (uint)height, PixelFormat.Rgba, PixelType.UnsignedByte, pixelPointer);
+                }
+            }
+
+            var rowSize = checked(width * 4);
+            var temporaryRow = new byte[rowSize];
+            for (var top = 0; top < height / 2; top++)
+            {
+                var bottom = height - top - 1;
+                var topRow = pixels.AsSpan(top * rowSize, rowSize);
+                var bottomRow = pixels.AsSpan(bottom * rowSize, rowSize);
+                topRow.CopyTo(temporaryRow);
+                bottomRow.CopyTo(topRow);
+                temporaryRow.AsSpan().CopyTo(bottomRow);
+            }
+
+            _ = SaveScreenshotAsync(pixels, (uint)width, (uint)height);
+        }
+        catch (Exception ex)
+        {
+            NotifyState($"Screenshot capture failed: {ex.Message}");
+            Debug.WriteLine($"Screenshot capture failed: {ex}");
+        }
+    }
+
+    private async Task SaveScreenshotAsync(byte[] pixels, uint width, uint height)
+    {
+        try
+        {
+            var profileDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var fileName = $"Easy3DLabyrinth-{DateTime.Now:yyyyMMdd-HHmmss-fff}.png";
+            var filePath = Path.Combine(profileDirectory, fileName);
+
+            using var imageStream = new InMemoryRandomAccessStream();
+            var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, imageStream);
+            encoder.SetPixelData(
+                BitmapPixelFormat.Rgba8,
+                BitmapAlphaMode.Ignore,
+                width,
+                height,
+                96,
+                96,
+                pixels);
+            await encoder.FlushAsync();
+            imageStream.Seek(0);
+
+            var imageSize = checked((uint)imageStream.Size);
+            using var reader = new DataReader(imageStream.GetInputStreamAt(0));
+            await reader.LoadAsync(imageSize);
+            var imageBytes = new byte[checked((int)imageSize)];
+            reader.ReadBytes(imageBytes);
+            await File.WriteAllBytesAsync(filePath, imageBytes);
+
+            NotifyState($"Screenshot saved to {filePath}");
+            Debug.WriteLine($"Screenshot saved to {filePath}");
+        }
+        catch (Exception ex)
+        {
+            NotifyState($"Screenshot save failed: {ex.Message}");
+            Debug.WriteLine($"Screenshot save failed: {ex}");
+        }
+    }
+#endif
 
     private void OnMouseDown(IMouse mouse, Silk.NET.Input.MouseButton button)
     {
