@@ -31,6 +31,10 @@ internal sealed class LabyrinthGlesRenderer : Java.Lang.Object, GLSurfaceView.IR
     private int _alienLeftArmVertexCount;
     private FloatBuffer? _alienRightArmVertices;
     private int _alienRightArmVertexCount;
+    private FloatBuffer? _mechanicSpiderVertices;
+    private int _mechanicSpiderVertexCount;
+    private FloatBuffer? _mechanicSpiderCableVertices;
+    private int _mechanicSpiderCableVertexCount;
     private FloatBuffer? _beamVertices;
     private int _beamVertexCount;
     private FloatBuffer? _ringVertices;
@@ -139,6 +143,22 @@ void main() {
         _alienRightArmVertices = alienRightArmBuffer.AsFloatBuffer();
         _alienRightArmVertices.Put(alienRightArmMesh);
         _alienRightArmVertices.Position(0);
+
+        var mechanicSpiderMesh = LabyrinthMesh.BuildMechanicSpiderVertices();
+        _mechanicSpiderVertexCount = mechanicSpiderMesh.Length / 8;
+        var mechanicSpiderBuffer = ByteBuffer.AllocateDirect(mechanicSpiderMesh.Length * sizeof(float));
+        mechanicSpiderBuffer.Order(ByteOrder.NativeOrder());
+        _mechanicSpiderVertices = mechanicSpiderBuffer.AsFloatBuffer();
+        _mechanicSpiderVertices.Put(mechanicSpiderMesh);
+        _mechanicSpiderVertices.Position(0);
+
+        var mechanicSpiderCableMesh = LabyrinthMesh.BuildMechanicSpiderCableVertices();
+        _mechanicSpiderCableVertexCount = mechanicSpiderCableMesh.Length / 8;
+        var mechanicSpiderCableBuffer = ByteBuffer.AllocateDirect(mechanicSpiderCableMesh.Length * sizeof(float));
+        mechanicSpiderCableBuffer.Order(ByteOrder.NativeOrder());
+        _mechanicSpiderCableVertices = mechanicSpiderCableBuffer.AsFloatBuffer();
+        _mechanicSpiderCableVertices.Put(mechanicSpiderCableMesh);
+        _mechanicSpiderCableVertices.Position(0);
 
         var beamMesh = LabyrinthMesh.BuildTeleportBeamVertices();
         _beamVertexCount = beamMesh.Length / 8;
@@ -261,7 +281,7 @@ void main() {
         }
 
         if (_alienVertices != null &&
-            (snapshot.Aliens.Length > 0 || snapshot.IsLevelTransferActive ||
+            (snapshot.Aliens.Length > 0 || snapshot.MechanicSpiders.Length > 0 || snapshot.IsLevelTransferActive ||
              snapshot.IsAlienHitPending || snapshot.IsLevelArrivalActive))
         {
             var elapsed = (float)elapsedSeconds;
@@ -341,6 +361,48 @@ void main() {
                     Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
                     GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
                     GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _alienLeftArmVertexCount);
+                }
+            }
+
+            if (_mechanicSpiderVertices != null && _mechanicSpiderCableVertices != null)
+            {
+                GLES20.GlUniform1f(_alphaLocation, 1f);
+                GLES20.GlUniform3f(_tintLocation, 1f, 1f, 1f);
+
+                foreach (var spider in snapshot.MechanicSpiders)
+                {
+                    var cableStartY = spider.Height + LabyrinthMesh.MechanicSpiderCableAnchorHeight;
+                    var cableLength = MathF.Max(0f, LabyrinthMesh.CeilingHeight - cableStartY);
+                    if (cableLength > 0f)
+                    {
+                        _mechanicSpiderCableVertices.Position(0);
+                        GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, _mechanicSpiderCableVertices);
+                        _mechanicSpiderCableVertices.Position(3);
+                        GLES20.GlVertexAttribPointer(_textureCoordinateLocation, 2, GLES20.GlFloat, false, stride, _mechanicSpiderCableVertices);
+                        _mechanicSpiderCableVertices.Position(5);
+                        GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, _mechanicSpiderCableVertices);
+
+                        Matrix.SetIdentityM(_model, 0);
+                        Matrix.TranslateM(_model, 0, spider.Position.X, cableStartY, spider.Position.Y);
+                        Matrix.ScaleM(_model, 0, 1f, cableLength, 1f);
+                        Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _model, 0);
+                        GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
+                        GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _mechanicSpiderCableVertexCount);
+                    }
+
+                    _mechanicSpiderVertices.Position(0);
+                    GLES20.GlVertexAttribPointer(_positionLocation, 3, GLES20.GlFloat, false, stride, _mechanicSpiderVertices);
+                    _mechanicSpiderVertices.Position(3);
+                    GLES20.GlVertexAttribPointer(_textureCoordinateLocation, 2, GLES20.GlFloat, false, stride, _mechanicSpiderVertices);
+                    _mechanicSpiderVertices.Position(5);
+                    GLES20.GlVertexAttribPointer(_colorLocation, 3, GLES20.GlFloat, false, stride, _mechanicSpiderVertices);
+
+                    Matrix.SetIdentityM(_alienModel, 0);
+                    Matrix.TranslateM(_alienModel, 0, spider.Position.X, spider.Height, spider.Position.Y);
+                    Matrix.RotateM(_alienModel, 0, spider.Yaw * radToDeg, 0f, 1f, 0f);
+                    Matrix.MultiplyMM(_mvp, 0, _viewProjection, 0, _alienModel, 0);
+                    GLES20.GlUniformMatrix4fv(_viewProjectionLocation, 1, false, _mvp, 0);
+                    GLES20.GlDrawArrays(GLES20.GlTriangles, 0, _mechanicSpiderVertexCount);
                 }
             }
 

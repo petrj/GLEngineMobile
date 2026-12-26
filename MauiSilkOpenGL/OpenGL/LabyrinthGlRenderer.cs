@@ -26,6 +26,12 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
     private readonly uint _alienRightArmVao;
     private readonly uint _alienRightArmVbo;
     private readonly uint _alienRightArmVertexCount;
+    private readonly uint _mechanicSpiderVao;
+    private readonly uint _mechanicSpiderVbo;
+    private readonly uint _mechanicSpiderVertexCount;
+    private readonly uint _mechanicSpiderCableVao;
+    private readonly uint _mechanicSpiderCableVbo;
+    private readonly uint _mechanicSpiderCableVertexCount;
     private readonly uint _beamVao;
     private readonly uint _beamVbo;
     private readonly uint _beamVertexCount;
@@ -98,6 +104,24 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _alienRightArmVbo);
         fixed (float* data = alienRightArmVertices)
             _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(alienRightArmVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
+
+        var mechanicSpiderVertices = LabyrinthMesh.BuildMechanicSpiderVertices();
+        _mechanicSpiderVertexCount = (uint)(mechanicSpiderVertices.Length / 8);
+        _mechanicSpiderVao = _gl.GenVertexArray();
+        _mechanicSpiderVbo = _gl.GenBuffer();
+        ConfigureVertexLayout(_mechanicSpiderVao, _mechanicSpiderVbo);
+        _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _mechanicSpiderVbo);
+        fixed (float* data = mechanicSpiderVertices)
+            _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(mechanicSpiderVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
+
+        var mechanicSpiderCableVertices = LabyrinthMesh.BuildMechanicSpiderCableVertices();
+        _mechanicSpiderCableVertexCount = (uint)(mechanicSpiderCableVertices.Length / 8);
+        _mechanicSpiderCableVao = _gl.GenVertexArray();
+        _mechanicSpiderCableVbo = _gl.GenBuffer();
+        ConfigureVertexLayout(_mechanicSpiderCableVao, _mechanicSpiderCableVbo);
+        _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _mechanicSpiderCableVbo);
+        fixed (float* data = mechanicSpiderCableVertices)
+            _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(mechanicSpiderCableVertices.Length * sizeof(float)), data, BufferUsageARB.StaticDraw);
 
         var beamVertices = LabyrinthMesh.BuildTeleportBeamVertices();
         _beamVertexCount = (uint)(beamVertices.Length / 8);
@@ -209,7 +233,7 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
             _gl.Uniform3(_tintLocation, 1f, 1f, 1f);
         }
 
-        if (snapshot.Aliens.Length > 0 || snapshot.IsLevelTransferActive ||
+        if (snapshot.Aliens.Length > 0 || snapshot.MechanicSpiders.Length > 0 || snapshot.IsLevelTransferActive ||
             snapshot.IsAlienHitPending || snapshot.IsLevelArrivalActive)
         {
             var elapsed = (float)elapsedSeconds;
@@ -261,6 +285,25 @@ internal sealed unsafe class LabyrinthGlRenderer : IDisposable
                 _gl.BindVertexArray(_alienLeftArmVao);
                 _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&leftArmModel);
                 _gl.DrawArrays(PrimitiveType.Triangles, 0, _alienLeftArmVertexCount);
+            }
+
+            _gl.Uniform1(_alphaLocation, 1f);
+            _gl.Uniform3(_tintLocation, 1f, 1f, 1f);
+            foreach (var spider in snapshot.MechanicSpiders)
+            {
+                var cableStartY = spider.Height + LabyrinthMesh.MechanicSpiderCableAnchorHeight;
+                var cableLength = MathF.Max(0f, LabyrinthMesh.CeilingHeight - cableStartY);
+                var cableModel = Matrix4x4.CreateScale(1f, cableLength, 1f)
+                    * Matrix4x4.CreateTranslation(spider.Position.X, cableStartY, spider.Position.Y);
+                _gl.BindVertexArray(_mechanicSpiderCableVao);
+                _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&cableModel);
+                _gl.DrawArrays(PrimitiveType.Triangles, 0, _mechanicSpiderCableVertexCount);
+
+                var spiderModel = Matrix4x4.CreateRotationY(spider.Yaw)
+                    * Matrix4x4.CreateTranslation(spider.Position.X, spider.Height, spider.Position.Y);
+                _gl.BindVertexArray(_mechanicSpiderVao);
+                _gl.UniformMatrix4(_modelLocation, 1, false, (float*)&spiderModel);
+                _gl.DrawArrays(PrimitiveType.Triangles, 0, _mechanicSpiderVertexCount);
             }
 
             _gl.Uniform3(_tintLocation, 1f, 1f, 1f);
@@ -517,6 +560,10 @@ void main()
         _gl.DeleteVertexArray(_alienLeftArmVao);
         _gl.DeleteBuffer(_alienRightArmVbo);
         _gl.DeleteVertexArray(_alienRightArmVao);
+        _gl.DeleteBuffer(_mechanicSpiderVbo);
+        _gl.DeleteVertexArray(_mechanicSpiderVao);
+        _gl.DeleteBuffer(_mechanicSpiderCableVbo);
+        _gl.DeleteVertexArray(_mechanicSpiderCableVao);
         _gl.DeleteBuffer(_beamVbo);
         _gl.DeleteVertexArray(_beamVao);
         _gl.DeleteBuffer(_ringVbo);

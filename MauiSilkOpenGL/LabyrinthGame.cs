@@ -49,6 +49,12 @@ public sealed class LabyrinthGame
     private const float AlienSoundCooldownSeconds = 0.65f;
     private const int AlienCellsPerExtraSlot = 9;
     private const int MaxAliens = 14;
+    private const int MechanicSpiderCount = 3;
+    private const float MechanicSpiderHighHeight = 2.35f;
+    private const float MechanicSpiderLowHeight = 1.10f;
+    private const float MechanicSpiderTouchHeight = 1.45f;
+    private const float MechanicSpiderTouchRadius = TileSize * 0.36f;
+    private const float MechanicSpiderMinSpacing = TileSize;
 
     private enum AlienPhase
     {
@@ -56,6 +62,14 @@ public sealed class LabyrinthGame
         Appearing,
         Visible,
         Disappearing
+    }
+
+    private enum MechanicSpiderPhase
+    {
+        Hidden,
+        Descending,
+        Resting,
+        Ascending
     }
 
     private sealed class AlienEntity
@@ -74,6 +88,17 @@ public sealed class LabyrinthGame
         public float RightArmTimer;
     }
 
+    private sealed class MechanicSpiderEntity
+    {
+        public MechanicSpiderPhase Phase = MechanicSpiderPhase.Hidden;
+        public float Timer;
+        public float PhaseDuration;
+        public Vector2 Position;
+        public float Height = MechanicSpiderHighHeight;
+        public float Yaw;
+        public float RestingStartYaw;
+    }
+
     private readonly object _sync = new();
     private readonly Random _random = new();
     private bool[,] _openCells = new bool[MapSize, MapSize];
@@ -81,6 +106,7 @@ public sealed class LabyrinthGame
     private List<(int X, int Z)> _initialDiamonds = new();
     private List<(int X, int Z)> _path = new();
     private readonly List<AlienEntity> _aliens = new();
+    private readonly List<MechanicSpiderEntity> _mechanicSpiders = new();
     private float _alienSoundCooldown;
     private (int X, int Z) _start;
     private (int X, int Z) _exit;
@@ -177,10 +203,11 @@ public sealed class LabyrinthGame
             var alienHitProgress = _alienHitPending
                 ? 1f - _alienHitFadeTimer / TeleportDuration
                 : 0f;
+            var mechanicSpiders = CreateMechanicSpiderSnapshotsCore();
             return new LabyrinthSnapshot(cells.ToArray(), _diamonds.ToArray(), _start, _exit, exitApproach, _diamonds.Count == 0,
                 _levelTransferActive, transferProgress, _alienHitPending, alienHitProgress,
                 _levelArrivalActive, arrivalProgress,
-                _position, _yaw, _revision, aliens, _diamondColor);
+                _position, _yaw, _revision, aliens, mechanicSpiders, _diamondColor);
         }
     }
 
@@ -312,7 +339,9 @@ public sealed class LabyrinthGame
                     }
                 }
 
-                if (CheckAlienHitCore())
+                UpdateMechanicSpidersCore(dt);
+
+                if (CheckEnemyHitCore())
                 {
                     _alienHitPending = true;
                     _alienHitSoundFinished = false;
@@ -402,7 +431,7 @@ public sealed class LabyrinthGame
             if (CanOccupyCore(candidateZ))
                 _position = candidateZ;
 
-            if (CheckAlienHitCore())
+            if (CheckEnemyHitCore())
             {
                 _alienHitPending = true;
                 _alienHitSoundFinished = false;
@@ -501,6 +530,7 @@ public sealed class LabyrinthGame
         _position = CellToWorld(_start);
         _yaw = 0;
         ConfigureAliensForLevelCore(3.5f, 5.2f);
+        ResetMechanicSpidersCore(5f, 8f);
         _revision++;
     }
 
@@ -516,6 +546,7 @@ public sealed class LabyrinthGame
         _position = CellToWorld(_start);
         _yaw = 0;
         ResetAliensCore(4.5f, 6.2f);
+        ResetMechanicSpidersCore(4f, 7f);
         _revision++;
     }
 
@@ -547,6 +578,178 @@ public sealed class LabyrinthGame
             alien.PhaseDuration = delay;
             alien.Timer = delay;
         }
+    }
+
+    private void ResetMechanicSpidersCore(float firstMinDelay, float firstMaxDelay)
+    {
+        while (_mechanicSpiders.Count < MechanicSpiderCount)
+            _mechanicSpiders.Add(new MechanicSpiderEntity());
+        while (_mechanicSpiders.Count > MechanicSpiderCount)
+            _mechanicSpiders.RemoveAt(_mechanicSpiders.Count - 1);
+
+        for (var index = 0; index < _mechanicSpiders.Count; index++)
+        {
+            var spider = _mechanicSpiders[index];
+            spider.Phase = MechanicSpiderPhase.Hidden;
+            spider.PhaseDuration = NextRange(firstMinDelay + index * 3f, firstMaxDelay + index * 3f);
+            spider.Timer = spider.PhaseDuration;
+            spider.Height = MechanicSpiderHighHeight;
+        }
+    }
+
+    private void UpdateMechanicSpidersCore(float dt)
+    {
+        foreach (var spider in _mechanicSpiders)
+            UpdateMechanicSpiderCore(spider, dt);
+    }
+
+    private void UpdateMechanicSpiderCore(MechanicSpiderEntity spider, float dt)
+    {
+        spider.Timer -= dt;
+
+        switch (spider.Phase)
+        {
+            case MechanicSpiderPhase.Hidden:
+                if (spider.Timer <= 0f)
+                {
+                    if (TrySpawnMechanicSpiderCore(spider))
+                    {
+                        spider.Phase = MechanicSpiderPhase.Descending;
+                        spider.PhaseDuration = 1.15f;
+                        spider.Timer = spider.PhaseDuration;
+                        spider.Height = MechanicSpiderHighHeight;
+                    }
+                    else
+                    {
+                        spider.Timer = NextRange(3f, 5f);
+                    }
+                }
+                break;
+
+            case MechanicSpiderPhase.Descending:
+                var descendProgress = GetMechanicSpiderProgressCore(spider);
+                var descendEase = descendProgress * descendProgress * (3f - 2f * descendProgress);
+                spider.Height = MechanicSpiderHighHeight +
+                    (MechanicSpiderLowHeight - MechanicSpiderHighHeight) * descendEase;
+                if (spider.Timer <= 0f)
+                {
+                    spider.Phase = MechanicSpiderPhase.Resting;
+                    spider.PhaseDuration = NextRange(2.5f, 4f);
+                    spider.Timer = spider.PhaseDuration;
+                    spider.Height = MechanicSpiderLowHeight;
+                    spider.RestingStartYaw = spider.Yaw;
+                }
+                break;
+
+            case MechanicSpiderPhase.Resting:
+                spider.Height = MechanicSpiderLowHeight;
+                var turnProgress = GetMechanicSpiderProgressCore(spider);
+                var turnEase = turnProgress * turnProgress * (3f - 2f * turnProgress);
+                spider.Yaw = spider.RestingStartYaw + MathF.PI * turnEase;
+                if (spider.Timer <= 0f)
+                {
+                    spider.Phase = MechanicSpiderPhase.Ascending;
+                    spider.PhaseDuration = 1f;
+                    spider.Timer = spider.PhaseDuration;
+                }
+                break;
+
+            case MechanicSpiderPhase.Ascending:
+                var ascendProgress = GetMechanicSpiderProgressCore(spider);
+                var ascendEase = ascendProgress * ascendProgress * (3f - 2f * ascendProgress);
+                spider.Height = MechanicSpiderLowHeight +
+                    (MechanicSpiderHighHeight - MechanicSpiderLowHeight) * ascendEase;
+                if (spider.Timer <= 0f)
+                {
+                    spider.Phase = MechanicSpiderPhase.Hidden;
+                    spider.PhaseDuration = NextRange(6f, 10f);
+                    spider.Timer = spider.PhaseDuration;
+                    spider.Height = MechanicSpiderHighHeight;
+                }
+                break;
+        }
+    }
+
+    private bool TrySpawnMechanicSpiderCore(MechanicSpiderEntity target)
+    {
+        var nearbyCells = new List<(int X, int Z)>();
+        var nearbyCellsWithoutDiamonds = new List<(int X, int Z)>();
+        var otherCells = new List<(int X, int Z)>();
+        var otherCellsWithoutDiamonds = new List<(int X, int Z)>();
+
+        for (var x = 0; x < MapSize; x++)
+        {
+            for (var z = 0; z < MapSize; z++)
+            {
+                if (!_openCells[x, z])
+                    continue;
+
+                var cell = (x, z);
+                if (cell == _start || cell == _exit)
+                    continue;
+
+                var worldPosition = CellToWorld(cell);
+                var playerDistance = Vector2.Distance(_position, worldPosition);
+                if (playerDistance < AlienMinSpawnDistance)
+                    continue;
+
+                var overlapsAlien = _aliens.Any(alien =>
+                    alien.Phase != AlienPhase.Hidden &&
+                    Vector2.Distance(alien.Position, worldPosition) < MechanicSpiderMinSpacing);
+                var overlapsSpider = _mechanicSpiders.Any(spider =>
+                    !ReferenceEquals(spider, target) &&
+                    spider.Phase != MechanicSpiderPhase.Hidden &&
+                    Vector2.Distance(spider.Position, worldPosition) < MechanicSpiderMinSpacing);
+                if (overlapsAlien || overlapsSpider)
+                    continue;
+
+                otherCells.Add(cell);
+                if (!_diamonds.Contains(cell))
+                    otherCellsWithoutDiamonds.Add(cell);
+
+                if (playerDistance <= AlienNearMaxDistance)
+                {
+                    nearbyCells.Add(cell);
+                    if (!_diamonds.Contains(cell))
+                        nearbyCellsWithoutDiamonds.Add(cell);
+                }
+            }
+        }
+
+        var pool = nearbyCellsWithoutDiamonds.Count > 0 ? nearbyCellsWithoutDiamonds
+            : nearbyCells.Count > 0 ? nearbyCells
+            : otherCellsWithoutDiamonds.Count > 0 ? otherCellsWithoutDiamonds
+            : otherCells;
+        if (pool.Count == 0)
+            return false;
+
+        target.Position = CellToWorld(pool[_random.Next(pool.Count)]);
+        var toPlayer = _position - target.Position;
+        target.Yaw = MathF.Atan2(toPlayer.X, toPlayer.Y);
+        target.RestingStartYaw = target.Yaw;
+        return true;
+    }
+
+    private static float GetMechanicSpiderProgressCore(MechanicSpiderEntity spider) =>
+        spider.PhaseDuration > 0f
+            ? Math.Clamp(1f - spider.Timer / spider.PhaseDuration, 0f, 1f)
+            : 1f;
+
+    private MechanicSpiderSnapshot[] CreateMechanicSpiderSnapshotsCore()
+    {
+        var activeCount = _mechanicSpiders.Count(spider => spider.Phase != MechanicSpiderPhase.Hidden);
+        if (activeCount == 0)
+            return [];
+
+        var snapshots = new MechanicSpiderSnapshot[activeCount];
+        var index = 0;
+        foreach (var spider in _mechanicSpiders)
+        {
+            if (spider.Phase != MechanicSpiderPhase.Hidden)
+                snapshots[index++] = new MechanicSpiderSnapshot(spider.Position, spider.Height, spider.Yaw);
+        }
+
+        return snapshots;
     }
 
     private bool HasActiveAlienNearPlayerCore(float maxDistance)
@@ -763,7 +966,7 @@ public sealed class LabyrinthGame
         return list == null ? [] : list.ToArray();
     }
 
-    private bool CheckAlienHitCore()
+    private bool CheckEnemyHitCore()
     {
         foreach (var alien in _aliens)
         {
@@ -774,6 +977,15 @@ public sealed class LabyrinthGame
             if (Vector2.Distance(_position, alien.Position) < AlienTouchRadius)
                 return true;
         }
+
+        foreach (var spider in _mechanicSpiders)
+        {
+            if (spider.Phase != MechanicSpiderPhase.Hidden &&
+                spider.Height <= MechanicSpiderTouchHeight &&
+                Vector2.Distance(_position, spider.Position) < MechanicSpiderTouchRadius)
+                return true;
+        }
+
         return false;
     }
 
@@ -920,6 +1132,11 @@ public sealed record AlienSnapshot(
     float LeftArmAngle,
     float RightArmAngle);
 
+public sealed record MechanicSpiderSnapshot(
+    Vector2 Position,
+    float Height,
+    float Yaw);
+
 public sealed record LabyrinthSnapshot(
     (int X, int Z)[] OpenCells,
     (int X, int Z)[] Diamonds,
@@ -937,4 +1154,5 @@ public sealed record LabyrinthSnapshot(
     float Yaw,
     int Revision,
     AlienSnapshot[] Aliens,
+    MechanicSpiderSnapshot[] MechanicSpiders,
     DiamondColor DiamondColor);

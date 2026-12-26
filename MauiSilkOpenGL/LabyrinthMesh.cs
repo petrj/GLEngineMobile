@@ -10,7 +10,8 @@ internal static class LabyrinthMesh
 {
     private const float TileSize = 2.2f;
     private const float WallHeight = 2.8f;
-    private const float CeilingHeight = 2.8f;
+    public const float CeilingHeight = 2.8f;
+    public const float MechanicSpiderCableAnchorHeight = 0.17f;
 
     public static LabyrinthMeshData Build(LabyrinthSnapshot snapshot)
     {
@@ -91,6 +92,48 @@ internal static class LabyrinthMesh
     {
         var builder = new MeshBuilder();
         AddAlienArm(builder, side);
+        return builder.Build().Vertices;
+    }
+
+    public static float[] BuildMechanicSpiderVertices()
+    {
+        var builder = new MeshBuilder();
+        var shell = new Vector3(0.24f, 0.32f, 0.38f);
+        var armor = new Vector3(0.43f, 0.53f, 0.57f);
+        var darkMetal = new Vector3(0.14f, 0.20f, 0.24f);
+        var warningAmber = new Vector3(1.00f, 0.48f, 0.12f);
+
+        AddEllipsoid(builder, new Vector3(0f, -0.02f, -0.09f), 0.25f, 0.14f, 0.31f, 8, 12, shell);
+        AddEllipsoid(builder, new Vector3(0f, 0.005f, 0.22f), 0.19f, 0.12f, 0.22f, 8, 12, armor);
+        AddBox(builder, -0.14f, 0.112f, -0.12f, 0.14f, 0.16f, 0.17f, darkMetal);
+        AddBox(builder, -0.09f, 0.162f, -0.055f, 0.09f, 0.178f, 0.12f, warningAmber);
+        AddEllipsoid(builder, new Vector3(-0.075f, 0.035f, 0.405f), 0.035f, 0.027f, 0.018f, 6, 8, warningAmber);
+        AddEllipsoid(builder, new Vector3(0.075f, 0.035f, 0.405f), 0.035f, 0.027f, 0.018f, 6, 8, warningAmber);
+
+        foreach (var side in new[] { -1f, 1f })
+        {
+            for (var index = 0; index < 4; index++)
+            {
+                var z = (index - 1.5f) * 0.13f;
+                var foreAft = index < 2 ? -1f : 1f;
+                var root = new Vector3(side * 0.17f, -0.045f, z);
+                var knee = new Vector3(side * 0.39f, -0.09f, z + foreAft * 0.10f);
+                var foot = new Vector3(side * 0.55f, -0.30f, z + foreAft * 0.20f);
+
+                AddTaperedLimb(builder, root, knee, 0.055f, 0.042f, 6, armor);
+                AddEllipsoid(builder, knee, 0.047f, 0.047f, 0.047f, 5, 8, warningAmber);
+                AddTaperedLimb(builder, knee, foot, 0.040f, 0.018f, 6, darkMetal);
+            }
+        }
+
+        return builder.Build().Vertices;
+    }
+
+    public static float[] BuildMechanicSpiderCableVertices()
+    {
+        var builder = new MeshBuilder();
+        AddBox(builder, -0.018f, 0f, -0.018f, 0.018f, 1f, 0.018f, new Vector3(0.23f, 0.34f, 0.38f));
+        AddBox(builder, -0.032f, 0.89f, -0.032f, 0.032f, 0.92f, 0.032f, new Vector3(0.18f, 0.78f, 0.80f));
         return builder.Build().Vertices;
     }
 
