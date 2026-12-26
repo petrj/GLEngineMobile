@@ -150,20 +150,11 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
         AddText(objective, SemiboldWeight, padX, cursorY, objectiveScale, objectiveColor);
 
         // Corner touch/click controls (bottom-left: Forward/Backward; bottom-right: Left/Right)
-        var idleBg = new Vector4(15f / 255f, 23f / 255f, 42f / 255f, 0.62f);
-        var pressedBg = new Vector4(37f / 255f, 99f / 255f, 235f / 255f, 0.85f);
-        var borderColor = new Vector4(148f / 255f, 163f / 255f, 184f / 255f, 0.60f);
-        var arrowColor = new Vector4(1f, 1f, 1f, 0.96f);
-        var borderThickness = MathF.Max(1.5f * dpiScale, 1f);
-
         if (showOnScreenControls)
         {
             foreach (var rect in GetButtonRects(width, height, dpiScale))
             {
-                var isPressed = rect.Button == activeButton;
-                AddRect(_rectVertices, rect.X, rect.Y, rect.Size, rect.Size, isPressed ? pressedBg : idleBg);
-                AddRectOutline(_rectVertices, rect.X, rect.Y, rect.Size, rect.Size, borderThickness, borderColor);
-                AddArrow(_rectVertices, rect, arrowColor);
+                AddTechButton(_rectVertices, rect, rect.Button == activeButton, dpiScale);
             }
         }
 
@@ -257,12 +248,65 @@ internal sealed unsafe class HeaderOverlayRenderer : IDisposable
         ];
     }
 
-    private static void AddRectOutline(List<float> vertices, float x, float y, float w, float h, float thickness, Vector4 color)
+    private static void AddTechButton(List<float> vertices, ButtonRect rect, bool pressed, float scale)
     {
-        AddRect(vertices, x, y, w, thickness, color);
-        AddRect(vertices, x, y + h - thickness, w, thickness, color);
-        AddRect(vertices, x, y + thickness, thickness, h - thickness * 2f, color);
-        AddRect(vertices, x + w - thickness, y + thickness, thickness, h - thickness * 2f, color);
+        var frameColor = pressed
+            ? new Vector4(94f / 255f, 234f / 255f, 212f / 255f, 0.96f)
+            : new Vector4(34f / 255f, 211f / 255f, 238f / 255f, 0.72f);
+        var surfaceColor = pressed
+            ? new Vector4(8f / 255f, 95f / 255f, 120f / 255f, 0.92f)
+            : new Vector4(7f / 255f, 20f / 255f, 34f / 255f, 0.88f);
+        var insetColor = pressed
+            ? new Vector4(13f / 255f, 116f / 255f, 139f / 255f, 0.88f)
+            : new Vector4(13f / 255f, 38f / 255f, 52f / 255f, 0.80f);
+
+        AddOctagon(vertices, rect.X, rect.Y, rect.Size, frameColor, scale * 7f);
+
+        var surfaceInset = 2.5f * scale;
+        AddOctagon(
+            vertices,
+            rect.X + surfaceInset,
+            rect.Y + surfaceInset,
+            rect.Size - surfaceInset * 2f,
+            surfaceColor,
+            scale * 6f);
+
+        var innerInset = 6f * scale;
+        AddOctagon(
+            vertices,
+            rect.X + innerInset,
+            rect.Y + innerInset,
+            rect.Size - innerInset * 2f,
+            insetColor,
+            scale * 5f);
+
+        var arrowColor = new Vector4(207f / 255f, 250f / 255f, 254f / 255f, 1f);
+        AddArrow(vertices, rect, arrowColor);
+    }
+
+    private static void AddOctagon(List<float> vertices, float x, float y, float size, Vector4 color, float cornerCut)
+    {
+        var cut = MathF.Min(cornerCut, size * 0.3f);
+        Span<Vector2> points =
+        [
+            new Vector2(x + cut, y),
+            new Vector2(x + size - cut, y),
+            new Vector2(x + size, y + cut),
+            new Vector2(x + size, y + size - cut),
+            new Vector2(x + size - cut, y + size),
+            new Vector2(x + cut, y + size),
+            new Vector2(x, y + size - cut),
+            new Vector2(x, y + cut)
+        ];
+        var center = new Vector2(x + size * 0.5f, y + size * 0.5f);
+
+        for (var index = 0; index < points.Length; index++)
+        {
+            var next = (index + 1) % points.Length;
+            AddVertex(vertices, center.X, center.Y, 0f, 0f, color);
+            AddVertex(vertices, points[index].X, points[index].Y, 0f, 0f, color);
+            AddVertex(vertices, points[next].X, points[next].Y, 0f, 0f, color);
+        }
     }
 
     private static void AddArrow(List<float> vertices, ButtonRect rect, Vector4 color)

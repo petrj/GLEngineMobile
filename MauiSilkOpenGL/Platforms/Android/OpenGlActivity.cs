@@ -451,15 +451,21 @@ public class OpenGlActivity : AndroidActivity
         var button = new global::Android.Widget.Button(this)
         {
             Text = label,
-            TextSize = 22,
+            TextSize = 24,
             Background = CreateButtonBackground(pressed: false),
             Clickable = false,
             Focusable = false
         };
-        button.SetTextColor(global::Android.Graphics.Color.White);
+        button.SetTextColor(global::Android.Graphics.Color.Argb(255, 207, 250, 254));
         button.SetPadding(0, 0, 0, 0);
         button.SetAllCaps(false);
-        button.Elevation = Dp(4);
+        button.Typeface = Typeface.DefaultBold;
+        button.SetShadowLayer(
+            Dp(4),
+            0,
+            0,
+            global::Android.Graphics.Color.Argb(150, 34, 211, 238));
+        button.Elevation = Dp(6);
 
         _controlButtons[action] = button;
         return button;
@@ -469,11 +475,15 @@ public class OpenGlActivity : AndroidActivity
     {
         var drawable = new GradientDrawable();
         drawable.SetShape(ShapeType.Rectangle);
-        drawable.SetCornerRadius(Dp(14));
+        drawable.SetCornerRadius(Dp(18));
         drawable.SetColor(pressed
-            ? global::Android.Graphics.Color.Argb(220, 37, 99, 235)
-            : global::Android.Graphics.Color.Argb(155, 15, 23, 42));
-        drawable.SetStroke(Dp(1.5f), global::Android.Graphics.Color.Argb(145, 148, 163, 184));
+            ? global::Android.Graphics.Color.Argb(225, 8, 95, 120)
+            : global::Android.Graphics.Color.Argb(205, 7, 20, 34));
+        drawable.SetStroke(
+            Dp(2),
+            pressed
+                ? global::Android.Graphics.Color.Argb(245, 94, 234, 212)
+                : global::Android.Graphics.Color.Argb(220, 34, 211, 238));
         return drawable;
     }
 
