@@ -480,3 +480,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+*.aab
+*.apk
+*.mapping.txt
+*.symbols.zip
+*.cer

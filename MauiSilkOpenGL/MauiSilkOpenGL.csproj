@@ -23,7 +23,7 @@
 		<ApplicationId>net.petrjanousek.Easy3DLabyrinth</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>8.0</ApplicationDisplayVersion>
 		<ApplicationVersion>8</ApplicationVersion>
 
 		<!-- Desktop Unpackaged execution for Windows -->

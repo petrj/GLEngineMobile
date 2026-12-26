@@ -6,13 +6,13 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap rescap">
 
-  <Identity Name="maui-package-name-placeholder" Publisher="CN=User Name" Version="0.0.0.0" />
+  <Identity Name="maui-package-name-placeholder" Publisher="CN=Easy 3D Labyrinth" Version="0.0.0.0" />
 
   <mp:PhoneIdentity PhoneProductId="8B440314-08A2-4F7E-8F79-06EAE4474714" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
     <DisplayName>$placeholder$</DisplayName>
-    <PublisherDisplayName>User Name</PublisherDisplayName>
+    <PublisherDisplayName>Easy 3D Labyrinth</PublisherDisplayName>
     <Logo>$placeholder$.png</Logo>
   </Properties>
 
